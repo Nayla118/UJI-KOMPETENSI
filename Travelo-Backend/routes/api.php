@@ -48,8 +48,8 @@ Route::middleware('optional.sanctum')->group(function () {
 });
 
 // Authentication
-Route::post('/auth/login', [AuthController::class, 'login']);
-Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
 
 // Email OTP verification for login (send / resend / verify).
 // Rate-limited per IP; codes are additionally limited to 5 wrong attempts

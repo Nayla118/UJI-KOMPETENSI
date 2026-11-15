@@ -58,6 +58,21 @@ Kalau memakai tunnel, **pastikan tunnel hidup pagi itu** — kalau mati, aplikas
 tidak bisa memanggil backend sama sekali. Untuk demo, emulator + `10.0.2.2`
 paling aman.
 
+### Pagi hari (30 menit sebelum presentasi)
+
+- [ ] Backend hidup: buka `https://<tunnel>/up` → harus `200 OK`.
+- [ ] URL tunnel masih sama dengan `APP_URL` (backend) dan `travelo.baseUrl`
+      (Android). Kalau berubah: perbarui `.env` + `local.properties`, restart
+      backend, lalu rebuild aplikasi.
+- [ ] Panel Midtrans → *Settings* → *Payment Notification URL* masih mengarah
+      ke `https://<tunnel>/api/midtrans/notification`.
+- [ ] `.env` berisi `APP_DEBUG=false` supaya error tidak membocorkan stack
+      trace, path server, atau isi environment di depan penguji. Ubah ke `true`
+      hanya saat debugging.
+- [ ] **Kamera scanner hanya aktif di HTTPS atau `localhost`.** Kalau panel
+      dibuka dari `http://192.168.x.x`, browser memblokir kamera — pakai tunnel
+      HTTPS atau jalur input manual.
+
 ---
 
 ## 2. Urutan demo (7 menit)
