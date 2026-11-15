@@ -187,6 +187,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
     Route::patch('/staff/{staff}/toggle-active', [StaffController::class, 'toggleActive'])
         ->middleware('permission:staff.manage')
         ->name('staff.toggle-active');
+    Route::patch('/staff/{staff}/reset-password', [StaffController::class, 'resetPassword'])
+        ->middleware('permission:staff.manage')
+        ->name('staff.reset-password');
 
     // Export Routes (admin only)
     Route::get('/export/bookings', [ExportController::class, 'exportBookings'])

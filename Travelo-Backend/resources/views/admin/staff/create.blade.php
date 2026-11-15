@@ -11,6 +11,17 @@
 </header>
 
 <div class="p-8 max-w-4xl mx-auto">
+    @if ($errors->any())
+        <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-6 py-4 text-sm text-red-800">
+            <p class="font-semibold">Staf belum dibuat. Periksa isian berikut:</p>
+            <ul class="mt-2 list-inside list-disc space-y-1">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('admin.staff.store') }}" class="space-y-6">
         @csrf
 

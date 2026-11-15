@@ -102,6 +102,7 @@ paling aman.
 | --- | --- |
 | Midtrans lambat / gagal | Pakai booking yang sudah `paid`; jangan tunggu di depan penguji. |
 | Kamera tidak bisa dibuka | Langsung ke input manual. Ini justru membuktikan fitur cadangan. |
+| Staf baru tidak bisa login | Password baru wajib **minimal 8 karakter** dan konfirmasinya harus sama. Kalau lupa, buka menu **Staf** → **Reset Password** (password sementara tampil sekali). |
 | Internet mati | Tunjukkan invoice yang sudah diunduh (HTML/PDF) dan jelaskan alur server. |
 | Error tak terduga | Catat, lanjut ke bagian berikutnya. Jangan debug live. |
 

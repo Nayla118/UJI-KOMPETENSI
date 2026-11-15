@@ -59,6 +59,11 @@
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
                                 <a href="{{ route('admin.staff.edit', $member) }}" class="text-amber-700 hover:underline">Edit</a>
+                                <form method="POST" action="{{ route('admin.staff.reset-password', $member) }}" class="inline-block ml-3" onsubmit="return confirm('Buat password sementara baru untuk staf ini? Password lama langsung tidak berlaku.')">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="text-slate-600 hover:underline">Reset Password</button>
+                                </form>
                                 <form method="POST" action="{{ route('admin.staff.toggle-active', $member) }}" class="inline-block ml-3">
                                     @csrf
                                     @method('PATCH')

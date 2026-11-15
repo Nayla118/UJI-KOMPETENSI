@@ -602,7 +602,7 @@ php artisan test
 
 Hasil verifikasi terakhir:
 
-- **361 test lulus**, 2.118 assertions.
+- **366 test lulus**, 2.140 assertions.
 - Cakupan utama: filter/sort/pagination katalog, availability/kuota, pembatalan, kebijakan refund bertingkat + preview endpoint, push notification, pembayaran, batas waktu & auto-expire pembayaran, lifecycle tiket, identitas pengunjung, ulasan, wishlist/favorit, promo/voucher, laporan/analitik admin, keamanan, OTP, dan profil.
 - `RefundPolicyTest` (12 test) memverifikasi setiap tier refund (H-7, H-3, hari H), batas hari, timezone (Asia/Jakarta), booking belum dibayar, tiket sudah dipakai, perhitungan dengan diskon promo, dan preview endpoint hanya untuk pemilik.
 - `PushNotificationTest` (16 test) memeriksa payload data-only tiap notifikasi: `type`/`screen`/id yang benar, tidak ada field sensitif, serta tidak adanya blok `notification` agar PendingIntent Android selalu dipakai.

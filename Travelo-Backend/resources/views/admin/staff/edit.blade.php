@@ -14,6 +14,17 @@
 </header>
 
 <div class="p-8 max-w-4xl mx-auto">
+    @if ($errors->any())
+        <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-6 py-4 text-sm text-red-800">
+            <p class="font-semibold">Perubahan tidak disimpan. Periksa isian berikut:</p>
+            <ul class="mt-2 list-inside list-disc space-y-1">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('admin.staff.update', $staff) }}" class="space-y-6">
         @csrf
         @method('PATCH')
@@ -46,12 +57,16 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-600 mb-2">Password Baru (opsional)</label>
-                    <input type="password" name="password" value="{{ old('password') }}" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-transparent" />
-                    <p class="text-xs text-slate-400 mt-1">Kosongkan jika tidak ingin mengubah password.</p>
+                    <input type="password" name="password" autocomplete="new-password" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-transparent" />
+                    <p class="text-xs text-slate-400 mt-1">Wajib diisi minimal 8 karakter. Kosongkan jika tidak ingin mengubah password.</p>
+                    @error('password')
+                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-600 mb-2">Konfirmasi Password</label>
-                    <input type="password" name="password_confirmation" value="{{ old('password_confirmation') }}" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-transparent" />
+                    <input type="password" name="password_confirmation" autocomplete="new-password" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-transparent" />
+                    <p class="text-xs text-slate-400 mt-1">Harus sama persis dengan password baru.</p>
                 </div>
             </div>
         </div>

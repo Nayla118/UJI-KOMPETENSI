@@ -209,6 +209,34 @@ class StaffController extends Controller
             ->with('success', 'Data staf diperbarui.');
     }
 
+    public function resetPassword(Request $request, User $staff): RedirectResponse
+    {
+        $actor = $request->user();
+        $this->authorizeStaff($actor, $staff);
+
+        $tempPassword = Str::random(16);
+
+        $staff->forceFill(['password' => Hash::make($tempPassword)])->save();
+
+        ActivityLog::log(
+            'Gate staff password reset',
+            User::class,
+            $staff->id,
+            User::class,
+            $actor->id,
+            [
+                'staff_id' => $staff->id,
+                'role' => $staff->role,
+                'temp_password_shown' => true,
+            ]
+        );
+
+        return back()
+            ->with('success', 'Password staf diganti. Password sementara ditampilkan sekali di bawah.')
+            ->with('temp_password', $tempPassword)
+            ->with('temp_password_staff', $staff->name);
+    }
+
     public function toggleActive(Request $request, User $staff): RedirectResponse
     {
         $actor = $request->user();
