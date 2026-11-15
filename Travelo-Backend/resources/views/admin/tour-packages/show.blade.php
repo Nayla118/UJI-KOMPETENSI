@@ -67,6 +67,90 @@
                 </p>
             </div>
 
+            <!-- Itinerary -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">Itinerary</h3>
+                    <span class="text-sm text-gray-500">{{ $tourPackage->itineraryDays->count() }} day(s)</span>
+                </div>
+
+                @forelse ($tourPackage->itineraryDays as $day)
+                    <div class="flex gap-4 {{ $loop->first ? '' : 'mt-4 border-t border-gray-100 pt-4' }}">
+                        <div class="flex flex-col items-center">
+                            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">{{ $day->day_number }}</span>
+                            @if (! $loop->last)
+                                <span class="mt-1 w-px flex-1 bg-slate-200"></span>
+                            @endif
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-gray-800">Day {{ $day->day_number }}{{ $day->title ? ' — '.$day->title : '' }}</p>
+                            <p class="mt-1 text-sm leading-6 text-gray-600 whitespace-pre-line">{{ $day->description ?: 'No description for this day.' }}</p>
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-sm text-gray-500">No itinerary has been added yet. Use Edit to add one row per day.</p>
+                @endforelse
+            </div>
+
+            <!-- Meeting point and terms -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Meeting Point & Terms</h3>
+
+                <div class="space-y-4 text-sm">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Meeting point</p>
+                        <p class="mt-1 text-gray-800">{{ $tourPackage->meeting_point ?: 'Not specified.' }}</p>
+                        @if ($tourPackage->meeting_latitude !== null && $tourPackage->meeting_longitude !== null)
+                            <a
+                                href="https://www.google.com/maps?q={{ $tourPackage->meeting_latitude }},{{ $tourPackage->meeting_longitude }}"
+                                target="_blank"
+                                rel="noopener"
+                                class="mt-1 inline-flex items-center gap-1 text-primary hover:underline"
+                            >
+                                <i class="fas fa-map-marker-alt"></i>
+                                {{ $tourPackage->meeting_latitude }}, {{ $tourPackage->meeting_longitude }}
+                            </a>
+                        @endif
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Terms &amp; conditions</p>
+                        <p class="mt-1 text-gray-600 leading-relaxed whitespace-pre-line">{{ $tourPackage->terms ?: 'No terms added.' }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inclusions and exclusions -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Inclusions & Exclusions</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-green-700">Included</p>
+                        @if (! empty($tourPackage->inclusions))
+                            <ul class="mt-2 space-y-1 text-gray-600">
+                                @foreach ((array) $tourPackage->inclusions as $item)
+                                    <li class="flex gap-2"><span class="text-green-600">✓</span><span>{{ $item }}</span></li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <p class="mt-2 text-gray-500">Not specified.</p>
+                        @endif
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-red-700">Not included</p>
+                        @if (! empty($tourPackage->exclusions))
+                            <ul class="mt-2 space-y-1 text-gray-600">
+                                @foreach ((array) $tourPackage->exclusions as $item)
+                                    <li class="flex gap-2"><span class="text-red-500">✕</span><span>{{ $item }}</span></li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <p class="mt-2 text-gray-500">Not specified.</p>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
             <!-- Recent Bookings -->
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
                 <h3 class="text-lg font-semibold text-gray-800 mb-4">Recent Bookings ({{ $tourPackage->bookings->count() }})</h3>

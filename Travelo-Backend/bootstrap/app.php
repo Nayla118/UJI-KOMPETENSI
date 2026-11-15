@@ -7,6 +7,7 @@ use App\Http\Middleware\OptionalSanctumAuth;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,6 +17,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind a reverse proxy or tunnel, X-Forwarded-* is what tells Laravel
+        // the request is HTTPS. Without this, secure-cookie and URL generation
+        // decisions are made from the internal (http) hop.
+        $middleware->trustProxies(
+            at: env('TRUSTED_PROXIES') ?: null,
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
+
         $middleware->alias([
             'role' => EnsureRole::class,
             'permission' => EnsurePermission::class,

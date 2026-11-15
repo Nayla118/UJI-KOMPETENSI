@@ -56,6 +56,18 @@ class BookingVisitor extends Model
         self::DOC_VERIFIED,
     ];
 
+    /**
+     * True whenever a stored file still exists and has not been purged,
+     * including a document a reviewer rejected. Rejected documents stay
+     * readable so a mistaken rejection can be corrected, whereas
+     * `has_document` intentionally excludes them from reuse.
+     */
+    public function hasStoredDocument(): bool
+    {
+        return ! empty($this->attributes['document_path'])
+            && $this->document_status !== self::DOC_PURGED;
+    }
+
     protected $fillable = [
         'booking_id',
         'is_booker',

@@ -3,6 +3,8 @@
 
     <!-- E-ticket -->
     <string name="eticket_title">E-ticket</string>
+    <string name="eticket_manual_code">Backup code</string>
+    <string name="eticket_manual_code_hint">If the QR cannot be scanned, staff can type this code at the gate.</string>
     <string name="eticket_close">Close e-ticket</string>
     <string name="eticket_qr_description">Verified QR code for %1$s</string>
     <string name="eticket_qr_error">QR code could not be generated on this device.</string>

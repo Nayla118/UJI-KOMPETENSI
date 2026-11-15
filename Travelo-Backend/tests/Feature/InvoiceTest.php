@@ -10,6 +10,8 @@ use App\Models\TourPackage;
 use App\Models\User;
 use App\Services\InvoiceService;
 use App\Services\MidtransService;
+use App\Services\TicketQrService;
+use App\Services\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -317,6 +319,74 @@ class InvoiceTest extends TestCase
 
         $this->assertSame('bank_transfer', $invoice['payment_type']);
         $this->assertSame('BCA Virtual Account', $invoice['payment_method']);
+    }
+
+    public function test_invoice_download_embeds_the_scannable_ticket_qr(): void
+    {
+        $token = app(TicketService::class)->issue($this->paidBooking)['token'];
+        $reference = app(TicketService::class)->reference($this->paidBooking);
+        $manualCode = app(TicketService::class)->manualCode($this->paidBooking);
+
+        $html = $this->actingAs($this->traveller, 'sanctum')
+            ->get('/api/bookings/'.$this->paidBooking->id.'/invoice/download')
+            ->assertOk()
+            ->getContent();
+
+        // The QR payload must be the exact signed token the gate scanner sends
+        // to /staff/tickets/redeem, so a screenshot works like the in-app pass.
+        $this->assertStringContainsString('E-Tiket / QR Check-in', $html);
+        $this->assertStringContainsString($reference, $html);
+        $this->assertStringContainsString($manualCode, $html);
+        $this->assertStringContainsString('data-ticket-token="'.$token.'"', $html);
+        $this->assertStringContainsString('<svg', $html);
+        $this->assertStringContainsString('Screenshot halaman ini juga bisa dipakai', $html);
+
+        // The document stays self-contained: no external QR service.
+        $this->assertStringNotContainsString('api.qrserver.com', $html);
+        $this->assertStringNotContainsString('<img', $html);
+    }
+
+    public function test_invoice_does_not_show_a_qr_for_a_used_ticket(): void
+    {
+        $this->paidBooking->update([
+            'ticket_status' => Booking::TICKET_USED,
+            'ticket_used_at' => '2026-11-20 09:00:00',
+        ]);
+
+        $html = $this->actingAs($this->traveller, 'sanctum')
+            ->get('/api/bookings/'.$this->paidBooking->id.'/invoice/download')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('Sudah digunakan', $html);
+        $this->assertStringNotContainsString('data-ticket-token=', $html);
+        $this->assertStringNotContainsString('<svg', $html);
+    }
+
+    public function test_invoice_does_not_show_a_ticket_when_the_booking_is_not_confirmed(): void
+    {
+        $this->paidBooking->update(['booking_status' => 'cancelled']);
+
+        $html = $this->actingAs($this->traveller, 'sanctum')
+            ->get('/api/bookings/'.$this->paidBooking->id.'/invoice/download')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringNotContainsString('E-Tiket', $html);
+        $this->assertStringNotContainsString('data-ticket-token=', $html);
+    }
+
+    public function test_ticket_qr_svg_is_deterministic_for_the_same_token(): void
+    {
+        $qr = app(TicketQrService::class);
+
+        $first = $qr->svg('token-one');
+        $second = $qr->svg('token-one');
+        $other = $qr->svg('token-two');
+
+        $this->assertSame($first, $second);
+        $this->assertNotSame($first, $other);
+        $this->assertStringContainsString('<svg', $first);
     }
 
     public function test_invoice_download_is_throttled(): void

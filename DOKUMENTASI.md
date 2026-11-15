@@ -566,7 +566,7 @@ mengembalikan **429** karena cooldown. Isi inbox tidak diperiksa otomatis.
   request/cooldown, bukan pembacaan inbox.
 - Firebase Admin SDK belum bisa dipakai untuk mengelola user karena service
   account masih placeholder.
-- Password admin dev masih memakai hash lama; rotasi dengan `set_password.php`
+- Password admin dev masih memakai hash lama; rotasi dengan `tools/dev/set_password.php`
   dan `TRAVELO_NEW_PASSWORD` sebelum environment dibagikan.
 - Brevo API key di `.env` sempat terlihat di output tool lokal; rotasi key di
   dashboard Brevo, lalu perbarui `.env`. Jangan commit `.env`.

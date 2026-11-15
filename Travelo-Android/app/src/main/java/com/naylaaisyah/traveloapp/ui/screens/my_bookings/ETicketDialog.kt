@@ -175,6 +175,27 @@ fun ETicketDialog(
 
                 Spacer(Modifier.height(TraveloSpacing.md))
 
+                ticket.manualCode?.takeIf { it.isNotBlank() }?.let { code ->
+                    Text(
+                        text = stringResource(R.string.eticket_manual_code),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PlumMuted
+                    )
+                    Text(
+                        text = code,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = PlumInk
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.eticket_manual_code_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = PlumMuted,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(TraveloSpacing.md))
+                }
+
                 Text(
                     text = tourTitle,
                     style = MaterialTheme.typography.titleMedium,

@@ -38,10 +38,33 @@ val traveloReleaseBaseUrl = normalisedBaseUrl(
     localProperties.getProperty("travelo.releaseBaseUrl")
         ?: (project.findProperty("travelo.releaseBaseUrl") as String?)
 )
-val effectiveReleaseBaseUrl = traveloReleaseBaseUrl
-    ?: "https://postcartilaginous-erlinda-unchicly.ngrok-free.dev/"
+
+// A release build must never silently point at a temporary tunnel: if nobody
+// configured a real API URL, the app would ship talking to a dead ngrok domain.
+// Fail only when a release task is actually requested, so debug builds keep
+// working on any machine without local.properties.
+val isReleaseBuild = gradle.startParameter.taskNames.any {
+    it.contains("Release", ignoreCase = true)
+}
+if (isReleaseBuild && traveloReleaseBaseUrl == null) {
+    throw GradleException(
+        "Release builds require an API URL. Add travelo.releaseBaseUrl to " +
+            "local.properties or pass -Ptravelo.releaseBaseUrl=https://api.example.com/"
+    )
+}
+val effectiveReleaseBaseUrl = traveloReleaseBaseUrl ?: "https://release.invalid/"
 require(effectiveReleaseBaseUrl.startsWith("https://")) {
     "Release builds must use an https:// API URL. Got: $effectiveReleaseBaseUrl"
+}
+
+// Optional release signing. Create keystore.properties (git-ignored) from
+// keystore.properties.example to produce a signed AAB/APK. Without it, release
+// builds stay unsigned, which is fine for local checks but cannot be uploaded.
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -61,6 +84,17 @@ android {
         }
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField(
@@ -75,6 +109,9 @@ android {
                 "BASE_URL",
                 "\"$effectiveReleaseBaseUrl\""
             )
+            signingConfig = signingConfigs.findByName("release")
+            // Kept off until the app has been exercised on a real device with
+            // R8 enabled; enabling it blind is how release-only crashes ship.
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

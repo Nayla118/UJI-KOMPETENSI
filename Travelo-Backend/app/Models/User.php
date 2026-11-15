@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -19,8 +21,6 @@ class User extends Authenticatable
     public const ROLE_TRAVELLER = 'traveller';
 
     public const ROLE_ADMIN = 'admin';
-
-    public const ROLE_OWNER = 'owner';
 
     public const ROLE_MANAGER = 'manager';
 
@@ -34,19 +34,30 @@ class User extends Authenticatable
      */
     public const PORTAL_ROLES = [
         self::ROLE_ADMIN,
-        self::ROLE_OWNER,
         self::ROLE_MANAGER,
         self::ROLE_GATE_STAFF,
     ];
 
     /**
-     * Staff roles an owner is allowed to create and manage.
+     * Staff roles that can be created and managed in the staff panel.
      *
      * @var array<int, string>
      */
-    public const OWNER_MANAGED_ROLES = [
+    public const STAFF_MANAGED_ROLES = [
         self::ROLE_MANAGER,
         self::ROLE_GATE_STAFF,
+    ];
+
+    /**
+     * Human-readable role labels for the UI.
+     *
+     * @var array<string, string>
+     */
+    public const ROLE_LABELS = [
+        self::ROLE_ADMIN => 'Admin',
+        self::ROLE_MANAGER => 'Manager',
+        self::ROLE_GATE_STAFF => 'Staff',
+        self::ROLE_TRAVELLER => 'Traveller',
     ];
 
     /**
@@ -142,13 +153,55 @@ class User extends Authenticatable
     }
 
     /**
-     * Destinations assigned to this owner (many-to-many via destination_user).
-     * Admin is not limited by this relation; see canRedeemForDestination().
+     * Destinations assigned to this user (many-to-many via destination_user).
+     * Kept for legacy compatibility; new code uses accessibleDestinationIds().
+     * Admin is not limited by this relation.
      */
     public function destinations(): BelongsToMany
     {
         return $this->belongsToMany(Destination::class, 'destination_user', 'user_id', 'destination_id')
             ->withTimestamps();
+    }
+
+    /**
+     * Returns the regions assigned to this gate_staff user.
+     *
+     * @return Collection<int, string>
+     */
+    public function regionNames(): Collection
+    {
+        return collect(DB::table('user_regions')
+            ->where('user_id', $this->id)
+            ->pluck('region'))
+            ->sort()
+            ->values();
+    }
+
+    /**
+     * Returns the IDs of destinations this user may access.
+     *
+     * @return array<int, int>
+     */
+    public function accessibleDestinationIds(): array
+    {
+        if (! $this->isActive()) {
+            return [];
+        }
+
+        if ($this->isAdmin() || $this->isManager()) {
+            return Destination::query()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        }
+
+        if ($this->isGateStaff()) {
+            return DB::table('user_regions')
+                ->join('destinations', 'destinations.region', '=', 'user_regions.region')
+                ->where('user_regions.user_id', $this->id)
+                ->pluck('destinations.id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        }
+
+        return [];
     }
 
     /**
@@ -166,11 +219,6 @@ class User extends Authenticatable
         return $this->role === self::ROLE_ADMIN;
     }
 
-    public function isOwner(): bool
-    {
-        return $this->role === self::ROLE_OWNER;
-    }
-
     public function isManager(): bool
     {
         return $this->role === self::ROLE_MANAGER;
@@ -183,17 +231,12 @@ class User extends Authenticatable
 
     public function isStaffRole(): bool
     {
-        return in_array($this->role, self::OWNER_MANAGED_ROLES, true);
+        return in_array($this->role, self::STAFF_MANAGED_ROLES, true);
     }
 
     public function isPortalUser(): bool
     {
         return in_array($this->role, self::PORTAL_ROLES, true);
-    }
-
-    public function isOwnerOrAdmin(): bool
-    {
-        return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_OWNER], true);
     }
 
     /**
@@ -213,9 +256,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Gate authorization. Admins cover every destination; owner, manager and
-     * gate_staff only the destinations explicitly assigned to them. Everyone
-     * must also hold tickets.redeem and be active. Travellers never qualify.
+     * Gate authorization. Admins and managers cover every destination;
+     * gate_staff only destinations in their assigned regions. Everyone must
+     * also hold tickets.redeem and be active. Travellers never qualify.
      */
     public function canRedeemForDestination(?int $destinationId): bool
     {
@@ -223,16 +266,29 @@ class User extends Authenticatable
             return false;
         }
 
-        if ($this->isAdmin()) {
-            return true;
-        }
-
-        if (! in_array($this->role, [self::ROLE_OWNER, self::ROLE_MANAGER, self::ROLE_GATE_STAFF], true)
-            || $destinationId === null) {
+        if ($destinationId === null) {
             return false;
         }
 
-        return $this->destinations()->whereKey($destinationId)->exists();
+        return in_array((int) $destinationId, $this->accessibleDestinationIds(), true);
+    }
+
+    /**
+     * Visitor identity documents are reviewed by admin and manager accounts.
+     * Gate staff do not hold `visitor_documents.view`, even if they can scan
+     * at the same destination.
+     */
+    public function canViewVisitorDocuments(?int $destinationId): bool
+    {
+        if (! $this->hasPermission('visitor_documents.view')) {
+            return false;
+        }
+
+        if ($destinationId === null) {
+            return false;
+        }
+
+        return in_array((int) $destinationId, $this->accessibleDestinationIds(), true);
     }
 
     /**

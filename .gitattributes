@@ -1,0 +1,7 @@
+# Keep shell entry points LF so they stay runnable on Linux/CI checkouts.
+*.sh            text eol=lf
+Travelo-Android/gradlew  text eol=lf
+
+# Windows batch files must stay CRLF.
+*.bat           text eol=crlf
+*.cmd           text eol=crlf

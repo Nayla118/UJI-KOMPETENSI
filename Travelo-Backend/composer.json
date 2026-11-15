@@ -1,15 +1,18 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "travelo/backend",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Travelo — Laravel API and admin portal for the Travelo Android travel-booking app.",
     "keywords": [
+        "travel",
         "laravel",
-        "framework"
+        "booking",
+        "midtrans"
     ],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.2",
+        "bacon/bacon-qr-code": "3.0",
         "kreait/laravel-firebase": "^6.2",
         "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.0",

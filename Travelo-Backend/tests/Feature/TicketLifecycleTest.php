@@ -12,6 +12,7 @@ use App\Services\MidtransService;
 use App\Services\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -125,7 +126,7 @@ class TicketLifecycleTest extends TestCase
     private function ownerFor(?int $destinationId = null): User
     {
         $owner = $this->makeUser('owner', [
-            'role' => User::ROLE_OWNER,
+            'role' => User::ROLE_MANAGER,
             'is_active' => true,
         ]);
 
@@ -330,6 +331,53 @@ class TicketLifecycleTest extends TestCase
         $this->assertSame(Booking::TICKET_USED, $booking->fresh()->ticket_status);
     }
 
+    public function test_manual_backup_code_redeems_the_ticket_when_the_qr_is_unavailable(): void
+    {
+        $user = $this->makeUser('owner');
+        [$booking] = $this->makeBooking($user, [
+            'booking_date' => now()->toDateString(),
+        ]);
+        $booking = $this->pay($booking);
+        $this->addVisitor($booking);
+
+        $code = app(TicketService::class)->manualCode($booking);
+        $admin = $this->makeUser('admin', ['role' => User::ROLE_ADMIN]);
+
+        // Staff may type it in lowercase or with stray spaces; the service
+        // normalises before checking the signature.
+        $this->actingAs($admin)
+            ->postJson('/admin/tickets/redeem', ['token' => '  '.strtolower($code).'  '])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.usage_status', Booking::TICKET_USED);
+
+        $booking->refresh();
+        $this->assertSame(Booking::TICKET_USED, $booking->ticket_status);
+        $this->assertNotNull($booking->ticket_used_at);
+    }
+
+    public function test_bare_reference_cannot_redeem_a_ticket(): void
+    {
+        $user = $this->makeUser('owner');
+        [$booking] = $this->makeBooking($user, [
+            'booking_date' => now()->toDateString(),
+        ]);
+        $booking = $this->pay($booking);
+        $this->addVisitor($booking);
+
+        // TRV-000123 is only a display label and is sequential; it must never
+        // be enough on its own to burn a ticket.
+        $reference = app(TicketService::class)->reference($booking);
+        $admin = $this->makeUser('admin', ['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($admin)
+            ->postJson('/admin/tickets/redeem', ['token' => $reference])
+            ->assertStatus(422)
+            ->assertJsonPath('reason', TicketService::REASON_INVALID_TOKEN);
+
+        $this->assertSame(Booking::TICKET_UNUSED, $booking->fresh()->ticket_status);
+    }
+
     public function test_ticket_cannot_be_redeemed_when_payment_is_not_confirmed(): void
     {
         $user = $this->makeUser('owner');
@@ -411,34 +459,41 @@ class TicketLifecycleTest extends TestCase
             ->assertJsonPath('reason', TicketService::REASON_EXPIRED);
     }
 
-    public function test_owner_can_only_redeem_for_assigned_destinations(): void
+    public function test_gate_staff_can_only_redeem_for_assigned_regions(): void
     {
         $user = $this->makeUser('owner');
         [$booking, , $destination] = $this->makeBooking($user, [
             'booking_date' => now()->toDateString(),
         ]);
+        $destination->update(['region' => 'Bali']);
         $booking = $this->pay($booking);
         $this->addVisitor($booking);
 
         $token = $this->issueToken($booking);
 
-        $otherDestination = Destination::create([
-            'name' => 'Yogyakarta',
-            'city' => 'Yogyakarta',
-            'country' => 'Indonesia',
+        $staff = $this->makeUser('gate', [
+            'role' => User::ROLE_GATE_STAFF,
+            'is_active' => true,
         ]);
 
-        $owner = $this->ownerFor($otherDestination->id);
+        DB::table('user_regions')->insert([
+            'user_id' => $staff->id,
+            'region' => 'Jawa Barat',
+            'created_at' => now()->toDateTimeString(),
+            'updated_at' => now()->toDateTimeString(),
+        ]);
 
-        $this->actingAs($owner)
-            ->postJson('/admin/tickets/redeem', ['token' => $token])
+        $this->actingAs($staff)
+            ->postJson('/staff/tickets/redeem', ['token' => $token])
             ->assertStatus(403)
             ->assertJsonPath('reason', TicketService::REASON_FORBIDDEN);
 
-        $owner->destinations()->attach($destination->id);
+        DB::table('user_regions')
+            ->where('user_id', $staff->id)
+            ->update(['region' => 'Bali']);
 
-        $this->actingAs($owner)
-            ->postJson('/admin/tickets/redeem', ['token' => $token])
+        $this->actingAs($staff)
+            ->postJson('/staff/tickets/redeem', ['token' => $token])
             ->assertOk();
     }
 

@@ -61,6 +61,7 @@ class DestinationController extends Controller
             'name' => 'required|string|max:255',
             'city' => 'required|string|max:255',
             'country' => 'required|string|max:255',
+            'region' => 'nullable|string|max:255',
             'category' => ['nullable', 'string', Rule::in(Destination::CATEGORIES)],
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
@@ -69,6 +70,10 @@ class DestinationController extends Controller
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')->store('destinations', 'public');
         }
+
+        $validated['region'] = filled($validated['region'] ?? null)
+            ? $validated['region']
+            : $validated['city'];
 
         Destination::create($validated);
 
@@ -93,6 +98,7 @@ class DestinationController extends Controller
             'name' => 'required|string|max:255',
             'city' => 'required|string|max:255',
             'country' => 'required|string|max:255',
+            'region' => 'nullable|string|max:255',
             'category' => ['nullable', 'string', Rule::in(Destination::CATEGORIES)],
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
@@ -104,9 +110,15 @@ class DestinationController extends Controller
                 Storage::disk('public')->delete($destination->image);
             }
             $validated['image'] = $request->file('image')->store('destinations', 'public');
+            $validated['region'] = filled($validated['region'] ?? null)
+                ? $validated['region']
+                : ($destination->region ?: $validated['city']);
             $destination->update($validated);
         } else {
             // Only update non-image fields if no new image
+            $validated['region'] = filled($validated['region'] ?? null)
+                ? $validated['region']
+                : ($destination->region ?: $validated['city']);
             $destination->update($validated);
         }
 

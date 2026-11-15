@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Travelo Owner')</title>
     <link rel="icon" type="image/png" href="/images/logos/travelo-favicon.png">
     <link rel="apple-touch-icon" href="/images/logos/travelo-logo-192.png">
@@ -30,9 +31,6 @@
             <div class="flex items-center gap-2">
                 <button type="button" id="sidebar-close" class="lg:hidden inline-flex items-center justify-center size-10 rounded-xl text-muted hover:bg-blush" aria-label="Close navigation">
                     <span class="material-symbols-outlined">close</span>
-                </button>
-                <button type="button" id="dark-mode-toggle" class="inline-flex items-center justify-center size-10 rounded-xl text-muted hover:bg-blush" aria-label="Toggle dark mode">
-                    <span class="material-symbols-outlined">dark_mode</span>
                 </button>
             </div>
         </div>
@@ -139,7 +137,7 @@
     </aside>
 
     <!-- Main content -->
-    <main class="flex-1 p-8 max-w-7xl mx-auto space-y-6">
+    <main class="flex-1 min-w-0 lg:ml-72 p-8 space-y-6 max-w-7xl">
         @if (session('success'))
             <div class="bg-green-50 border border-green-200 text-green-800 px-6 py-4 rounded-xl">
                 {{ session('success') }}
@@ -162,7 +160,6 @@
         const backdrop = document.getElementById('sidebar-backdrop');
         const closeButton = document.getElementById('sidebar-close');
         const body = document.getElementById('app-body');
-        const darkToggle = document.getElementById('dark-mode-toggle');
 
         function setOpen(open) {
             if (!sidebar || !backdrop || !closeButton) return;
@@ -176,27 +173,6 @@
         backdrop?.addEventListener('click', function () { setOpen(false); });
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') setOpen(false);
-        });
-
-        function applyDarkMode(enabled) {
-            if (enabled) {
-                body.classList.add('dark');
-                localStorage.setItem('travelo-dark-mode', '1');
-            } else {
-                body.classList.remove('dark');
-                localStorage.setItem('travelo-dark-mode', '0');
-            }
-        }
-
-        const saved = localStorage.getItem('travelo-dark-mode');
-        if (saved !== null) {
-            applyDarkMode(saved === '1');
-        } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            applyDarkMode(true);
-        }
-
-        darkToggle?.addEventListener('click', function () {
-            applyDarkMode(!body.classList.contains('dark'));
         });
     })();
 </script>

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Destination;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\Hash;
  * leak into production. Passwords here are intentionally short because they
  * are demo-only; the 12-character rule still applies to the admin account
  * created by UserSeeder via TRAVELO_ADMIN_PASSWORD.
+ *
+ * Roles: admin, manager, gate_staff (displayed as "Staff"), traveller.
+ * Role "owner" has been removed; its responsibilities now belong to manager.
  */
 class DemoStaffSeeder extends Seeder
 {
@@ -34,21 +38,15 @@ class DemoStaffSeeder extends Seeder
                 'role' => User::ROLE_ADMIN,
             ],
             [
-                'email' => 'owner@travelo.com',
-                'password' => 'owner123',
-                'name' => 'Owner Destinasi',
-                'role' => User::ROLE_OWNER,
-            ],
-            [
                 'email' => 'manager@travelo.com',
                 'password' => 'manager123',
                 'name' => 'Manager Destinasi',
                 'role' => User::ROLE_MANAGER,
             ],
             [
-                'email' => 'gate@travelo.com',
-                'password' => 'gate123',
-                'name' => 'Gate Staff',
+                'email' => 'staff@travelo.com',
+                'password' => 'staff123',
+                'name' => 'Gate Staff Bali',
                 'role' => User::ROLE_GATE_STAFF,
             ],
             [
@@ -72,24 +70,43 @@ class DemoStaffSeeder extends Seeder
             );
         }
 
-        // Owner, manager and gate_staff share one demo destination so they can
-        // scan/manage within the same scope.
-        $destination = Destination::first();
+        // Ensure two demo destinations exist in different regions.
+        $bali = Destination::updateOrCreate(
+            ['name' => 'Pantai Kuta, Bali'],
+            [
+                'city' => 'Kuta',
+                'country' => 'Indonesia',
+                'category' => Destination::CATEGORY_PANTAI,
+                'region' => 'Bali',
+                'description' => 'Pantai populer di Bali.',
+                'image' => 'https://images.unsplash.com/photo-1527997258227-ened58e1e139?w=800',
+                'rating' => 4.5,
+            ]
+        );
 
-        if ($destination) {
-            foreach ([User::ROLE_OWNER, User::ROLE_MANAGER, User::ROLE_GATE_STAFF] as $role) {
-                $staff = User::where('role', $role)
-                    ->where('email', 'like', match ($role) {
-                        User::ROLE_OWNER => 'owner@travelo.com',
-                        User::ROLE_MANAGER => 'manager@travelo.com',
-                        default => 'gate@travelo.com',
-                    })
-                    ->first();
+        $bunaken = Destination::updateOrCreate(
+            ['name' => 'Pulau Bunaken, Sulawesi Utara'],
+            [
+                'city' => 'Manado',
+                'country' => 'Indonesia',
+                'category' => Destination::CATEGORY_ALAM,
+                'region' => 'Sulawesi Utara',
+                'description' => 'Taman laut terkenal di Sulawesi Utara.',
+                'image' => 'https://images.unsplash.com/photo-1544620348-c5fd65d3d978?w=800',
+                'rating' => 4.7,
+            ]
+        );
 
-                if ($staff) {
-                    $staff->destinations()->syncWithoutDetaching([$destination->id]);
-                }
-            }
+        // Assign staff@travelo.com (gate_staff) to Bali region.
+        $staff = User::where('email', 'staff@travelo.com')->first();
+        if ($staff) {
+            DB::table('user_regions')->where('user_id', $staff->id)->delete();
+            DB::table('user_regions')->insert([
+                'user_id' => $staff->id,
+                'region' => 'Bali',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         }
     }
 }

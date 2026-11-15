@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\BookingVisitor;
+use App\Models\Destination;
 use App\Models\User;
 use App\Services\TicketService;
 use App\Services\VisitorIdentityService;
@@ -17,8 +18,8 @@ use Illuminate\View\View;
  * Gate-facing operations for the scanner.
  *
  * Authorization is enforced here (and again in TicketService for the
- * destination check): admins cover every destination, owners only the
- * destinations assigned in destination_user.
+ * destination check): admins cover every destination; gate_staff cover only
+ * the destinations in their assigned regions.
  */
 class TicketController extends Controller
 {
@@ -38,7 +39,10 @@ class TicketController extends Controller
 
         $destinations = $user->isAdmin()
             ? collect()
-            : $user->destinations()->orderBy('name')->pluck('name');
+            : Destination::query()
+                ->whereIn('id', $user->accessibleDestinationIds())
+                ->orderBy('name')
+                ->pluck('name');
 
         return view('admin.scanner', [
             'isAdmin' => $user->isAdmin(),
@@ -169,7 +173,7 @@ class TicketController extends Controller
 
         $destinationId = $visitor->booking?->tourPackage?->destination_id;
 
-        abort_unless($user->canRedeemForDestination($destinationId), 403);
+        abort_unless($user->canViewVisitorDocuments($destinationId), 403);
 
         $validator = validator($request->all(), [
             'status' => 'required|in:verified,rejected',
@@ -184,7 +188,7 @@ class TicketController extends Controller
             ], 422);
         }
 
-        if (! $visitor->has_document) {
+        if (! $visitor->hasStoredDocument()) {
             return response()->json([
                 'success' => false,
                 'message' => 'There is no document on file to review.',
@@ -232,7 +236,7 @@ class TicketController extends Controller
 
         $destinationId = $visitor->booking?->tourPackage?->destination_id;
 
-        abort_unless($user->canRedeemForDestination($destinationId), 403);
+        abort_unless($user->canViewVisitorDocuments($destinationId), 403);
 
         return $this->documents->download($visitor);
     }

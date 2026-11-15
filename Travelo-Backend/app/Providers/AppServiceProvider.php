@@ -13,6 +13,7 @@ use App\Policies\TicketPolicy;
 use App\Services\FirebaseTokenVerifier;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +33,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Production always runs behind HTTPS. Forcing the scheme keeps
+        // generated URLs (invoice links, redirects, signed URLs) consistent
+        // even when the proxy terminates TLS before the request reaches PHP.
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+
         // Brevo transactional email over its HTTP API (API key, not SMTP key).
         Mail::extend('brevo-api', function (array $config) {
             return new BrevoApiTransport((string) ($config['key'] ?? ''));

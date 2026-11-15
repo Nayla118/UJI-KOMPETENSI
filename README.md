@@ -4,6 +4,8 @@ Travelo adalah aplikasi pemesanan paket wisata yang terdiri dari **aplikasi Andr
 
 Dokumen ini adalah ikhtisar project. Panduan operasional yang lebih rinci (setup ngrok, Midtrans, Google Sign-In, troubleshooting, dan catatan verifikasi) ada di [`DOKUMENTASI.md`](DOKUMENTASI.md).
 
+[![CI](https://github.com/Nayla118/UJI-KOMPETENSI/actions/workflows/ci.yml/badge.svg)](https://github.com/Nayla118/UJI-KOMPETENSI/actions/workflows/ci.yml)
+
 ---
 
 ## Daftar Isi
@@ -600,7 +602,7 @@ php artisan test
 
 Hasil verifikasi terakhir:
 
-- **267 test lulus**, 1.634 assertions.
+- **361 test lulus**, 2.118 assertions.
 - Cakupan utama: filter/sort/pagination katalog, availability/kuota, pembatalan, kebijakan refund bertingkat + preview endpoint, push notification, pembayaran, batas waktu & auto-expire pembayaran, lifecycle tiket, identitas pengunjung, ulasan, wishlist/favorit, promo/voucher, laporan/analitik admin, keamanan, OTP, dan profil.
 - `RefundPolicyTest` (12 test) memverifikasi setiap tier refund (H-7, H-3, hari H), batas hari, timezone (Asia/Jakarta), booking belum dibayar, tiket sudah dipakai, perhitungan dengan diskon promo, dan preview endpoint hanya untuk pemilik.
 - `PushNotificationTest` (16 test) memeriksa payload data-only tiap notifikasi: `type`/`screen`/id yang benar, tidak ada field sensitif, serta tidak adanya blok `notification` agar PendingIntent Android selalu dipakai.
@@ -618,6 +620,30 @@ Hasil verifikasi terakhir:
 - `lintDebug`: **0 error**, 31 warning (mayoritas warning lama/deprecation).
 - `assembleDebug`: APK berhasil dibuat.
 
+### Integrasi berkelanjutan (CI)
+
+Setiap push ke `main` dan setiap pull request menjalankan
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+
+- **Backend** — `composer install`, `pint --test`, dan `php artisan test`
+  (SQLite in-memory, PHP 8.3).
+- **Android** — `testDebugUnitTest` dengan JDK 17 dan placeholder
+  `google-services.json` (file asli tetap tidak di-commit).
+
+Jalankan pemeriksaan yang sama secara lokal sebelum push:
+
+```bash
+cd Travelo-Backend && vendor/bin/pint --test && php artisan test
+cd Travelo-Android && ./gradlew :app:testDebugUnitTest
+```
+
+### Keamanan dependency
+
+`composer audit` harus selalu bersih. Saat laporan ini dibuat, seluruh advisory
+yang sebelumnya ada (termasuk CVE kritis pada `laravel/framework`) sudah
+ditutup dengan menaikkan framework ke 12.72.0 dan paket Symfony/Firebase
+terkait. Jalankan `composer audit` sebelum presentasi/rilis.
+
 ### Format kode PHP
 
 ```bash
@@ -634,7 +660,7 @@ cd Travelo-Backend
 - **Nilai refund laporan** memakai `bookings.total_price` karena belum ada kolom nominal refund parsial; refund diasumsikan penuh.
 - **Export PDF laporan** berupa HTML siap cetak (Print → Save as PDF), sama seperti export lain di project; belum ada file PDF biner karena tidak menambah dependency dompdf.
 - **Verifikasi perangkat/emulator** untuk alur pembayaran dan scan tiket belum dilakukan pada pass terakhir karena `adb`/emulator tidak tersedia di lingkungan build.
-- **Release build Android** masih menggunakan URL ngrok bawaan dan `isMinifyEnabled = false`; konfigurasi produksi perlu disesuaikan sebelum rilis.
+- **Release build Android** tidak lagi jatuh ke URL ngrok bawaan: build release gagal jika `travelo.releaseBaseUrl` belum diisi. Signing release membaca `keystore.properties` (contoh di `Travelo-Android/keystore.properties.example`), dan `isMinifyEnabled` masih `false` sampai alur R8 diuji di perangkat nyata.
 - **Reschedule/ubah tanggal tidak didukung**; pembatalan adalah satu-satunya perubahan booking.
 - **Daftar Favorit Saya** memuat maksimal 50 item per tab dan belum punya UI pagination bertahap.
 
@@ -658,4 +684,4 @@ cd Travelo-Backend
 
 ## Status Project
 
-Project berada dalam tahap pengembangan aktif dan **belum di-commit** pada working tree terakhir. Semua perubahan kode berada di worktree lokal; tidak ada commit, push, reset, atau operasi database destruktif yang dilakukan.
+Project berada dalam tahap pengembangan aktif. Riwayat perubahan terakhir (redesign invoice/tiket, kode cadangan tiket, portal staff/manager) masih berada di working tree dan perlu di-commit sebelum presentasi. CI di `.github/workflows/ci.yml` menjadi gerbang kualitas: backend test + Pint dan Android unit test berjalan otomatis pada setiap push/PR.

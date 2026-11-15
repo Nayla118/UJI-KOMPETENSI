@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Services\ReportService;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class AdminController extends Controller
@@ -34,5 +35,20 @@ class AdminController extends Controller
             'chartData' => $this->reports->chartPayload($report),
             'recentBookings' => $recentBookings,
         ]);
+    }
+
+    /**
+     * Redirect legacy /owner URLs to the correct panel by role.
+     */
+    public function redirectOwner(): RedirectResponse
+    {
+        $user = auth()->user();
+
+        if ($user->isGateStaff()) {
+            return redirect()->route('staff.scanner');
+        }
+
+        // Admin and manager both use the /admin panel.
+        return redirect()->route('admin.dashboard');
     }
 }

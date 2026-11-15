@@ -48,9 +48,13 @@ return [
     | considered expired. This will override any values set in the token's
     | "expires_at" attribute, but first-party sessions are not affected.
     |
+    | Sanctum tokens are bearer credentials: without an expiry a single leaked
+    | token stays valid forever. 30 days is a reasonable default for a mobile
+    | app; set SANCTUM_EXPIRATION=null only if a client truly needs otherwise.
+    |
     */
 
-    'expiration' => null,
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 30),
 
     /*
     |--------------------------------------------------------------------------

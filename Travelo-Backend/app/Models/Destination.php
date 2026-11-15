@@ -40,6 +40,7 @@ class Destination extends Model
         'city',
         'country',
         'category',
+        'region',
         'description',
         'image',
         'rating',

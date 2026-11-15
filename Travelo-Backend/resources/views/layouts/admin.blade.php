@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Travelo Admin')</title>
     <link rel="icon" type="image/png" href="/images/logos/travelo-favicon.png">
     <link rel="apple-touch-icon" href="/images/logos/travelo-logo-192.png">
@@ -33,70 +34,111 @@
                 <button type="button" id="sidebar-close" class="lg:hidden inline-flex items-center justify-center size-10 rounded-xl text-muted hover:bg-blush" aria-label="Close navigation">
                     <span class="material-symbols-outlined">close</span>
                 </button>
-                <button type="button" id="dark-mode-toggle" class="inline-flex items-center justify-center size-10 rounded-xl text-muted hover:bg-blush" aria-label="Toggle dark mode">
-                    <span class="material-symbols-outlined">dark_mode</span>
-                </button>
             </div>
         </div>
 
         <nav class="flex-1 px-4 py-4 space-y-1 overflow-y-auto" aria-label="Admin navigation">
-            @if(auth()->user()?->isAdmin())
+            @php($portalUser = auth()->user())
+
+            @if ($portalUser?->hasPermission('reports.revenue'))
                 <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.dashboard') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">dashboard</span>
                     <span class="font-medium text-sm">Dashboard</span>
                 </a>
+
                 <a href="{{ route('admin.reports.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.reports.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">analytics</span>
-                    <span class="font-medium text-sm">Reports</span>
+                    <span class="font-medium text-sm">Laporan</span>
                 </a>
             @endif
 
-            <a href="{{ route('admin.scanner') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.scanner') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
-                <span class="material-symbols-outlined">qr_code_scanner</span>
-                <span class="font-medium text-sm">Scan ticket</span>
-            </a>
-
-            @if(auth()->user()?->isAdmin())
+            @if ($portalUser?->hasPermission('destinations.view'))
                 <a href="{{ route('admin.destinations.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.destinations.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">map</span>
-                    <span class="font-medium text-sm">Destinations</span>
+                    <span class="font-medium text-sm">Destinasi</span>
                 </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('packages.view'))
                 <a href="{{ route('admin.tour-packages.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.tour-packages.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">inventory_2</span>
-                    <span class="font-medium text-sm">Tour Packages</span>
+                    <span class="font-medium text-sm">Paket Wisata</span>
                 </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('admin.manage'))
                 <a href="{{ route('admin.import.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.import.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">upload_file</span>
-                    <span class="font-medium text-sm">Import Data</span>
+                    <span class="font-medium text-sm">Impor Data</span>
                 </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('bookings.view'))
                 <a href="{{ route('admin.bookings.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.bookings.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">calendar_month</span>
-                    <span class="font-medium text-sm">Bookings</span>
+                    <span class="font-medium text-sm">Booking</span>
                 </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('promos.manage'))
                 <a href="{{ route('admin.promos.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.promos.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">sell</span>
-                    <span class="font-medium text-sm">Promo Codes</span>
+                    <span class="font-medium text-sm">Promo &amp; Voucher</span>
                 </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('change_requests.decide'))
                 <a href="{{ route('admin.change-requests.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.change-requests.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">published_with_changes</span>
-                    <span class="font-medium text-sm">Change Requests</span>
+                    <span class="font-medium text-sm">Pengajuan Pembatalan</span>
                 </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('payments.view'))
                 <a href="{{ route('admin.payments.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.payments.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">payments</span>
-                    <span class="font-medium text-sm">Payments</span>
+                    <span class="font-medium text-sm">Pembayaran</span>
                 </a>
-                <a href="{{ route('admin.reviews.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.reviews.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
-                    <span class="material-symbols-outlined">reviews</span>
-                    <span class="font-medium text-sm">Reviews</span>
+            @endif
+
+            @if ($portalUser?->hasPermission('tickets.redeem'))
+                <a href="{{ route('admin.scanner') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.scanner') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
+                    <span class="material-symbols-outlined">qr_code_scanner</span>
+                    <span class="font-medium text-sm">Scanner</span>
                 </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('staff.manage'))
+                <a href="{{ route('admin.staff.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.staff.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
+                    <span class="material-symbols-outlined">badge</span>
+                    <span class="font-medium text-sm">Staf</span>
+                </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('admin.manage'))
                 <a href="{{ route('admin.users.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.users.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">group</span>
-                    <span class="font-medium text-sm">Customers</span>
+                    <span class="font-medium text-sm">Users</span>
                 </a>
+
+                <a href="{{ route('admin.managers.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.managers.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
+                    <span class="material-symbols-outlined">manage_accounts</span>
+                    <span class="font-medium text-sm">Managers</span>
+                </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('admin.manage'))
+                <a href="{{ route('admin.reviews.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.reviews.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
+                    <span class="material-symbols-outlined">reviews</span>
+                    <span class="font-medium text-sm">Ulasan</span>
+                </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('activity.view'))
                 <div class="pt-4 mt-4 border-t border-slate-100">
                     <a href="{{ route('admin.activity-logs.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.activity-logs.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                         <span class="material-symbols-outlined">history</span>
-                        <span class="font-medium text-sm">Activity Logs</span>
+                        <span class="font-medium text-sm">Activity Log</span>
                     </a>
                 </div>
             @endif
@@ -144,7 +186,6 @@
         const openButton = document.getElementById('sidebar-open');
         const closeButton = document.getElementById('sidebar-close');
         const body = document.getElementById('app-body');
-        const darkToggle = document.getElementById('dark-mode-toggle');
 
         function setOpen(open) {
             if (!sidebar || !backdrop || !openButton) return;
@@ -159,28 +200,6 @@
         backdrop?.addEventListener('click', function () { setOpen(false); });
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') setOpen(false);
-        });
-
-        // Dark mode toggle
-        function applyDarkMode(enabled) {
-            if (enabled) {
-                body.classList.add('dark');
-                localStorage.setItem('travelo-dark-mode', '1');
-            } else {
-                body.classList.remove('dark');
-                localStorage.setItem('travelo-dark-mode', '0');
-            }
-        }
-
-        const saved = localStorage.getItem('travelo-dark-mode');
-        if (saved !== null) {
-            applyDarkMode(saved === '1');
-        } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            applyDarkMode(true);
-        }
-
-        darkToggle?.addEventListener('click', function () {
-            applyDarkMode(!body.classList.contains('dark'));
         });
     })();
 </script>

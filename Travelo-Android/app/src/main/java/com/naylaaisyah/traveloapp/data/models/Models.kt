@@ -601,6 +601,8 @@ data class TicketDestination(
  */
 data class ETicket(
     val reference: String,
+    @SerializedName("manual_code")
+    val manualCode: String? = null,
     @SerializedName("ticket_token")
     val ticketToken: String,
     @SerializedName("issued_at")

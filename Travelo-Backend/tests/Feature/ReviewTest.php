@@ -572,7 +572,7 @@ class ReviewTest extends TestCase
         $user = $this->makeUser();
         $destination = $this->makeDestination();
         $review = $this->createReviewFor($this->eligibleBooking($user, $destination));
-        $owner = $this->makeUser('Gate Owner', ['role' => User::ROLE_OWNER]);
+        $owner = $this->makeUser('Gate Owner', ['role' => User::ROLE_MANAGER]);
         $owner->destinations()->attach($destination->id);
 
         $this->actingAs($owner)

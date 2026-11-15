@@ -3,6 +3,8 @@
 
     <!-- E-ticket -->
     <string name="eticket_title">E-tiket</string>
+    <string name="eticket_manual_code">Kode cadangan</string>
+    <string name="eticket_manual_code_hint">Jika QR tidak bisa dipindai, petugas bisa mengetik kode ini di gerbang.</string>
     <string name="eticket_close">Tutup e-tiket</string>
     <string name="eticket_qr_description">Kode QR terverifikasi untuk %1$s</string>
     <string name="eticket_qr_error">Kode QR tidak dapat dibuat di perangkat ini.</string>

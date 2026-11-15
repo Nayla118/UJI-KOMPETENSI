@@ -29,6 +29,7 @@ class ImportService
         'name',
         'city',
         'country',
+        'region',
         'description',
         'image',
         'is_popular',
@@ -125,6 +126,7 @@ class ImportService
                     if ($existingDestination) {
                         // Update existing
                         $existingDestination->update([
+                            'region' => filled($row['region'] ?? null) ? $row['region'] : ($existingDestination->region ?: $row['city']),
                             'description' => $row['description'] ?? $existingDestination->description,
                             'is_popular' => isset($row['is_popular']) ? filter_var($row['is_popular'], FILTER_VALIDATE_BOOLEAN) : $existingDestination->is_popular,
                         ]);
@@ -135,6 +137,7 @@ class ImportService
                             'name' => $row['name'],
                             'city' => $row['city'],
                             'country' => $row['country'],
+                            'region' => filled($row['region'] ?? null) ? $row['region'] : $row['city'],
                             'description' => $row['description'] ?? null,
                             'image' => $row['image'] ?? null,
                             'is_popular' => isset($row['is_popular']) ? filter_var($row['is_popular'], FILTER_VALIDATE_BOOLEAN) : false,

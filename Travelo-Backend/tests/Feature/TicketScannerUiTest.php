@@ -5,13 +5,14 @@ namespace Tests\Feature;
 use App\Models\Destination;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The scanner is an operational screen for admins and owners only.
+ * The scanner is an operational screen for admins and gate staff only.
  *
- * Travellers must never be able to load it, and owners must be sent to
- * the scanner after login instead of the owner-only dashboard.
+ * Managers do not hold tickets.redeem, and travellers must never be able
+ * to load the scanner. Gate staff use /staff/scanner, scoped by region.
  */
 class TicketScannerUiTest extends TestCase
 {
@@ -45,26 +46,41 @@ class TicketScannerUiTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_owner_can_open_the_scanner_for_assigned_destinations(): void
+    public function test_manager_cannot_open_the_scanner(): void
+    {
+        $manager = $this->makeUser(User::ROLE_MANAGER, 'manager');
+
+        $this->actingAs($manager)
+            ->get('/admin/scanner')
+            ->assertForbidden();
+    }
+
+    public function test_gate_staff_sees_the_scanner_for_their_regions(): void
     {
         $destination = Destination::create([
             'name' => 'Bali',
             'city' => 'Denpasar',
             'country' => 'Indonesia',
+            'region' => 'Bali',
         ]);
 
-        $owner = $this->makeUser(User::ROLE_OWNER, 'owner');
-        $owner->destinations()->attach($destination->id);
+        $staff = $this->makeUser(User::ROLE_GATE_STAFF, 'gate');
+        DB::table('user_regions')->insert([
+            'user_id' => $staff->id,
+            'region' => $destination->region,
+            'created_at' => now()->toDateTimeString(),
+            'updated_at' => now()->toDateTimeString(),
+        ]);
 
-        $this->actingAs($owner)
-            ->get('/admin/scanner')
+        $this->actingAs($staff)
+            ->get('/staff/scanner')
             ->assertOk()
             ->assertSee('Camera scanner')
             ->assertSee('Camera starts automatically')
             ->assertSee('Take QR photo')
             ->assertSee('Scan QR image')
             ->assertSee('Not today')
-            ->assertSee('Manual fallback')
+            ->assertSee('Backup code / token')
             ->assertSee('id="scanner-result"', false)
             ->assertSee('aria-labelledby="scanner-result-title"', false)
             ->assertSee('id="scanner-result-next"', false)
@@ -72,12 +88,12 @@ class TicketScannerUiTest extends TestCase
             ->assertDontSee('Customers');
     }
 
-    public function test_owner_without_destinations_sees_an_explicit_warning(): void
+    public function test_gate_staff_without_regions_sees_an_explicit_warning(): void
     {
-        $owner = $this->makeUser(User::ROLE_OWNER, 'unassigned');
+        $staff = $this->makeUser(User::ROLE_GATE_STAFF, 'no-region');
 
-        $this->actingAs($owner)
-            ->get('/admin/scanner')
+        $this->actingAs($staff)
+            ->get('/staff/scanner')
             ->assertOk()
             ->assertSee('No destinations assigned');
     }
@@ -92,19 +108,19 @@ class TicketScannerUiTest extends TestCase
             ->assertSee('All destinations');
     }
 
-    public function test_owner_login_lands_on_the_owner_dashboard_not_the_admin_dashboard(): void
+    public function test_manager_login_lands_on_the_admin_dashboard(): void
     {
-        $owner = $this->makeUser(User::ROLE_OWNER, 'login', [
+        $manager = $this->makeUser(User::ROLE_MANAGER, 'login', [
             'is_active' => true,
             'password' => bcrypt('synthetic-password'),
         ]);
 
         $this->post('/admin/login', [
-            'email' => $owner->email,
+            'email' => $manager->email,
             'password' => 'synthetic-password',
-        ])->assertRedirect(route('owner.dashboard'));
+        ])->assertRedirect(route('admin.dashboard'));
 
-        $this->assertAuthenticatedAs($owner);
+        $this->assertAuthenticatedAs($manager);
     }
 
     public function test_admin_login_still_lands_on_the_dashboard(): void

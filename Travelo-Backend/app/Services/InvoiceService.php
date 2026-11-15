@@ -17,6 +17,11 @@ class InvoiceService
 {
     public const PREFIX = 'INV';
 
+    public function __construct(
+        private readonly TicketService $tickets,
+        private readonly TicketQrService $ticketQr,
+    ) {}
+
     /**
      * Only a settled payment has an invoice. The paid_at timestamp is part of
      * the invoice date and the number's month, so it must exist too.
@@ -58,7 +63,11 @@ class InvoiceService
             'invoice_number' => $this->invoiceNumber($booking),
             'issued_at' => $paidAt->toIso8601ZuluString(),
             'paid_at' => $paidAt->toIso8601ZuluString(),
+            // Timestamp of the generated document. The offline copy can never
+            // show live status, so the reader is told when the snapshot was made.
+            'generated_at' => now()->toIso8601ZuluString(),
             'booking_id' => (int) $booking->id,
+            'booking_status' => $booking->booking_status,
             'customer_name' => $booking->user?->name,
             'tour_package' => [
                 'id' => $tourPackage?->id,
@@ -91,12 +100,83 @@ class InvoiceService
      * Print-ready HTML. The backend ships no PDF library, so the document is a
      * self-contained HTML page with @media print rules that browsers and
      * Android viewers can print/save as PDF.
+     *
+     * The e-ticket QR is embedded as inline SVG so a screenshot of the invoice
+     * can be scanned at the gate without opening the app.
      */
     public function renderHtml(Booking $booking): string
     {
         return view('invoices.booking', [
             'invoice' => $this->forBooking($booking),
+            'ticket' => $this->ticketFor($booking),
         ])->render();
+    }
+
+    /**
+     * Ticket block for the invoice.
+     *
+     * Always returns a block, even when the ticket is not usable yet: silently
+     * dropping it left travellers holding an invoice with no explanation. The
+     * `state` drives how the pass is presented:
+     *
+     *  ready                -> scannable QR
+     *  used / expired       -> reference only, clearly marked as unusable
+     *  pending_confirmation -> paid but the booking is not confirmed yet
+     *  cancelled            -> booking cancelled, no ticket
+     *
+     * @return array{
+     *     reference: string,
+     *     manual_code: string,
+     *     usage_status: string,
+     *     state: string,
+     *     version: int,
+     *     token: ?string,
+     *     qr_svg: ?string,
+     *     used_at: ?string
+     * }
+     */
+    private function ticketFor(Booking $booking): array
+    {
+        $reference = $this->tickets->reference($booking);
+        $usageStatus = $booking->ticket_usage_status;
+        $version = max(1, (int) ($booking->ticket_version ?: 1));
+
+        $block = [
+            'reference' => $reference,
+            'manual_code' => $this->tickets->manualCode($booking),
+            'usage_status' => $usageStatus,
+            'state' => 'ready',
+            'version' => $version,
+            'token' => null,
+            'qr_svg' => null,
+            'used_at' => $booking->ticket_used_at?->toIso8601String(),
+        ];
+
+        if (! $booking->isPaidAndConfirmed()) {
+            $block['state'] = $booking->booking_status === 'cancelled'
+                ? 'cancelled'
+                : 'pending_confirmation';
+
+            return $block;
+        }
+
+        // A used or expired ticket must not be presented as scannable.
+        if ($usageStatus !== Booking::TICKET_UNUSED) {
+            $block['state'] = $usageStatus;
+
+            return $block;
+        }
+
+        $token = $this->tickets->issue($booking)['token'];
+
+        // The XML declaration is only valid at the start of a document; this
+        // SVG is inlined into HTML, so drop it.
+        $qrSvg = preg_replace('/^<\?xml[^>]*\?>\s*/', '', $this->ticketQr->svg($token));
+
+        return array_merge($block, [
+            'token' => $token,
+            'qr_svg' => $qrSvg,
+        ]);
     }
 
     public function downloadFileName(Booking $booking): string

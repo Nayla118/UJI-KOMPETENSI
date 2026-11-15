@@ -55,6 +55,11 @@ function initTicketScanner(scannerRoot) {
     let camerasLoaded = false;
     let resumeScannerOnDismiss = false;
 
+    function isVirtualCamera(label) {
+        const name = String(label || '').toLowerCase();
+        return /obs|virtual/i.test(name);
+    }
+
     const tones = {
         success: {
             wrap: 'bg-sage/30',
@@ -187,7 +192,7 @@ function initTicketScanner(scannerRoot) {
 
         try {
             const cameras = await scannerLibrary.Html5Qrcode.getCameras();
-            availableCameras = Array.isArray(cameras) ? cameras.filter((camera) => camera?.id) : [];
+            availableCameras = Array.isArray(cameras) ? cameras.filter((camera) => camera?.id && !isVirtualCamera(camera.label)) : [];
             camerasLoaded = availableCameras.length > 0;
 
             const preferred = pickPreferredCamera(availableCameras);
@@ -210,7 +215,7 @@ function initTicketScanner(scannerRoot) {
         try {
             const devices = await navigator.mediaDevices.enumerateDevices();
             const cameras = devices
-                .filter((device) => device.kind === 'videoinput' && device.deviceId)
+                .filter((device) => device.kind === 'videoinput' && device.deviceId && !isVirtualCamera(device.label))
                 .map((device, index) => ({
                     id: device.deviceId,
                     label: device.label || `Camera ${index + 1}`,
@@ -513,7 +518,7 @@ function initTicketScanner(scannerRoot) {
                 'danger',
                 'Invalid ticket',
                 'Ticket could not be verified',
-                'This is not a valid Travelo ticket token. Scan the QR again or use the manual fallback.'
+                'This is not a valid Travelo ticket. Scan the QR again, or type the backup code printed under the QR (for example TRV-000123-9F3A).'
             );
             return;
         }

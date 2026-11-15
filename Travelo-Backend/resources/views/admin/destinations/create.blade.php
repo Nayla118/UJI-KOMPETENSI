@@ -65,6 +65,15 @@
                     </div>
 
                     <div class="flex flex-col gap-2">
+                        <label class="text-sm font-semibold text-slate-700">Region</label>
+                        <input name="region" value="{{ old('region') }}" class="w-full rounded-lg border-slate-200 focus:border-primary focus:ring-primary text-sm p-2.5" placeholder="e.g. Bali" type="text">
+                        <p class="text-xs text-slate-500">Region determines which gate staff can scan this destination. Defaults to the city.</p>
+                        @error('region')
+                            <p class="text-red-500 text-xs">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex flex-col gap-2">
                         <label class="text-sm font-semibold text-slate-700">Country</label>
                         <select name="country" class="w-full rounded-lg border-slate-200 focus:border-primary focus:ring-primary text-sm p-2.5" required>
                             <option value="">Select Country</option>

@@ -35,7 +35,7 @@ class DestinationPolicy
             return false;
         }
 
-        if ($user->isAdmin()) {
+        if ($user->isAdmin() || $user->isManager()) {
             return true;
         }
 
@@ -43,6 +43,7 @@ class DestinationPolicy
             return false;
         }
 
-        return $user->destinations()->whereKey($destinationId)->exists();
+        // Gate staff: region-scoped via accessibleDestinationIds()
+        return in_array($destinationId, $user->accessibleDestinationIds(), true);
     }
 }

@@ -146,21 +146,23 @@
                 <div class="mt-6 border-t border-slate-100 pt-5">
                     <h3 class="text-sm font-bold text-ink">Input Manual</h3>
                     <p class="mt-1 text-xs leading-5 text-slate-600">
-                        Tempel token tiket jika kamera tidak tersedia. Token dikirim langsung ke server dan tidak disimpan di browser.
+                        Tempel token QR, atau ketik kode cadangan yang tercetak di bawah QR invoice
+                        (contoh: TRV-000123-9F3A). Nilainya dikirim langsung ke server dan tidak disimpan di browser.
                     </p>
                     <form id="manual-ticket-form" method="POST" action="{{ route('owner.tickets.redeem') }}" class="mt-3 space-y-3">
                         @csrf
-                        <label for="manual-ticket-token" class="block text-xs font-bold text-slate-600">Token Tiket</label>
+                        <label for="manual-ticket-token" class="block text-xs font-bold text-slate-600">Kode cadangan / token</label>
                         <input
-                            type="password"
+                            type="text"
                             id="manual-ticket-token"
                             name="token"
                             maxlength="2048"
                             autocomplete="off"
+                            autocapitalize="characters"
                             spellcheck="false"
                             required
                             class="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                            placeholder="Tempel token tiket yang ditandatangani"
+                            placeholder="TRV-000123-9F3A atau token QR"
                         >
                         <button type="submit" id="manual-ticket-submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-blush disabled:cursor-not-allowed disabled:opacity-60">
                             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">key</span>

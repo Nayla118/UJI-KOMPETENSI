@@ -77,7 +77,7 @@ class ReportServiceTest extends TestCase
         $this->end = CarbonImmutable::parse('2026-03-04', config('app.timezone'))->endOfDay();
 
         $this->admin = $this->makeUser('Report Admin', User::ROLE_ADMIN);
-        $this->owner = $this->makeUser('Report Owner', User::ROLE_OWNER);
+        $this->owner = $this->makeUser('Report Owner', User::ROLE_MANAGER);
         $this->travellerA = $this->makeUser('Traveller A', User::ROLE_TRAVELLER);
         $this->travellerB = $this->makeUser('Traveller B', User::ROLE_TRAVELLER);
         $this->travellerC = $this->makeUser('Traveller C', User::ROLE_TRAVELLER);
@@ -415,7 +415,7 @@ class ReportServiceTest extends TestCase
     {
         $users = $this->reports->newUsers($this->start, $this->end, ReportService::PERIOD_DAY);
 
-        // Admin, owner and the traveller created outside the range are not
+        // Admin, Manager And the traveller created outside the range are not
         // "new travellers".
         $this->assertSame(2, $users['total']);
         $this->assertSame(2, array_sum(array_column($users['series'], 'total')));
@@ -647,24 +647,25 @@ class ReportServiceTest extends TestCase
         $this->assertStringContainsString('<table>', $response->getContent());
     }
 
-    public function test_owner_and_travellers_cannot_access_analytics(): void
+    public function test_manager_can_access_analytics_but_travellers_cannot(): void
     {
-        foreach ([$this->owner, $this->travellerA] as $user) {
-            $this->actingAs($user)
-                ->get(route('admin.reports.index'))
-                ->assertForbidden();
+        // Manager holds reports.revenue and may see company analytics.
+        $this->actingAs($this->owner);
+        $this->get(route('admin.reports.index'))->assertOk();
+        $this->getJson(route('admin.reports.data'))->assertOk();
+        $this->get(route('admin.reports.export', ['format' => 'csv']))->assertOk();
+        $this->get(route('admin.dashboard'))->assertOk();
 
-            $this->actingAs($user)
-                ->getJson(route('admin.reports.data'))
-                ->assertForbidden();
+        // Travellers have no portal permission at all.
+        $this->actingAs($this->travellerA);
 
-            $this->actingAs($user)
-                ->get(route('admin.reports.export', ['format' => 'csv']))
-                ->assertForbidden();
-
-            $this->actingAs($user)
-                ->get(route('admin.dashboard'))
-                ->assertForbidden();
+        foreach ([
+            route('admin.reports.index'),
+            route('admin.reports.data'),
+            route('admin.reports.export', ['format' => 'csv']),
+            route('admin.dashboard'),
+        ] as $url) {
+            $this->get($url)->assertForbidden();
         }
     }
 

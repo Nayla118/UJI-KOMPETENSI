@@ -10,9 +10,9 @@ use Tests\TestCase;
 /**
  * Web login regressions for the demo accounts created by DemoStaffSeeder.
  *
- * The database used by tests is `:memory:` (see phpunit.xml), so these tests
- * never touch the development database.sqlite. DemoStaffSeeder only runs when
- * APP_ENV is `local` or `testing`, which is satisfied in the test environment.
+ * Roles: admin, manager, gate_staff (staff), traveller. Owner role removed.
+ * Database used by tests is `:memory:` (see phpunit.xml), so these tests
+ * never touch development database.sqlite.
  */
 class DemoStaffLoginTest extends TestCase
 {
@@ -25,7 +25,7 @@ class DemoStaffLoginTest extends TestCase
         $this->seed(DemoStaffSeeder::class);
     }
 
-    public function test_admin_can_login_via_web_and_is_redirected_to_dashboard(): void
+    public function test_admin_can_login_via_web_and_is_redirected_to_admin_dashboard(): void
     {
         $response = $this->post('/admin/login', [
             'email' => 'admin@travelo.com',
@@ -37,38 +37,26 @@ class DemoStaffLoginTest extends TestCase
         $this->assertTrue(auth()->user()->isAdmin());
     }
 
-    public function test_owner_can_login_via_web_and_is_redirected_to_owner_dashboard(): void
-    {
-        $response = $this->post('/admin/login', [
-            'email' => 'owner@travelo.com',
-            'password' => 'owner123',
-        ]);
-
-        $response->assertRedirect(route('owner.dashboard'));
-        $this->assertAuthenticated();
-        $this->assertTrue(auth()->user()->isOwner());
-    }
-
-    public function test_manager_can_login_via_web_and_is_redirected_to_owner_dashboard(): void
+    public function test_manager_can_login_via_web_and_is_redirected_to_admin_dashboard(): void
     {
         $response = $this->post('/admin/login', [
             'email' => 'manager@travelo.com',
             'password' => 'manager123',
         ]);
 
-        $response->assertRedirect(route('owner.dashboard'));
+        $response->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticated();
         $this->assertTrue(auth()->user()->isManager());
     }
 
-    public function test_gate_staff_can_login_via_web_and_is_redirected_to_scanner(): void
+    public function test_staff_can_login_via_web_and_is_redirected_to_staff_scanner(): void
     {
         $response = $this->post('/admin/login', [
-            'email' => 'gate@travelo.com',
-            'password' => 'gate123',
+            'email' => 'staff@travelo.com',
+            'password' => 'staff123',
         ]);
 
-        $response->assertRedirect(route('owner.scanner'));
+        $response->assertRedirect(route('staff.scanner'));
         $this->assertAuthenticated();
         $this->assertTrue(auth()->user()->isGateStaff());
     }
@@ -80,8 +68,6 @@ class DemoStaffLoginTest extends TestCase
             'password' => 'traveller123',
         ]);
 
-        // Traveller is not a portal user, so the controller rejects the web
-        // session even though the password is correct.
         $response->assertSessionHasErrors('email');
         $this->assertGuest();
     }

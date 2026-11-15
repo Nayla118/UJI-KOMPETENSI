@@ -611,6 +611,7 @@ class BookingController extends Controller
             'success' => true,
             'data' => [
                 'reference' => $issued['payload']['reference'],
+                'manual_code' => $this->tickets->manualCode($booking),
                 'ticket_token' => $issued['token'],
                 'issued_at' => $issued['issued_at'],
                 'booking_id' => $booking->id,

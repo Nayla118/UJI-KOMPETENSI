@@ -353,31 +353,30 @@ class BookingChangeRequestTest extends TestCase
             ->assertSee('1.000.000');
     }
 
-    public function test_owner_can_read_the_refund_snapshot_on_cancellation_views(): void
+    public function test_manager_can_read_the_refund_snapshot_on_cancellation_views(): void
     {
         config(['travelo.refund.auto_refund' => false]);
         $this->booking->update(['booking_date' => $this->date(4)]);
 
-        $owner = User::create([
-            'firebase_uid' => 'owner-'.uniqid(),
-            'name' => 'Owner',
-            'email' => 'owner-'.uniqid().'@example.com',
-            'role' => User::ROLE_OWNER,
+        $manager = User::create([
+            'firebase_uid' => 'manager-'.uniqid(),
+            'name' => 'Manager',
+            'email' => 'manager-'.uniqid().'@example.com',
+            'role' => User::ROLE_MANAGER,
         ]);
-        $owner->destinations()->attach($this->destination->id);
 
         $this->submit(['type' => 'cancellation'])->assertStatus(201);
         $change = BookingChangeRequest::query()->firstOrFail();
         $this->approve($change)->assertRedirect();
 
-        $this->actingAs($owner)
-            ->get(route('owner.bookings.show', $this->booking->id))
+        $this->actingAs($manager)
+            ->get(route('admin.bookings.show', $this->booking->id))
             ->assertOk()
             ->assertSee('50%')
             ->assertSee('1.000.000');
 
-        $this->actingAs($owner)
-            ->get(route('owner.change-requests.index'))
+        $this->actingAs($manager)
+            ->get(route('admin.change-requests.index', ['status' => 'approved']))
             ->assertOk()
             ->assertSee('50%')
             ->assertSee('1.000.000');

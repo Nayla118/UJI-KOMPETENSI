@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Models\Destination;
 use App\Models\TourPackage;
 use App\Models\User;
+use Database\Seeders\DestinationSeeder;
+use Database\Seeders\TourPackageContentSeeder;
+use Database\Seeders\TourPackageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -48,19 +51,19 @@ class TourPackageDetailContentTest extends TestCase
         ]);
 
         $this->ownerA = User::create([
-            'firebase_uid' => 'uid-owner-a-'.uniqid(),
-            'name' => 'Owner A',
+            'firebase_uid' => 'uid-manager-a-'.uniqid(),
+            'name' => 'Manager A',
             'email' => 'ownera-'.uniqid().'@example.com',
-            'role' => User::ROLE_OWNER,
+            'role' => User::ROLE_MANAGER,
             'is_active' => true,
             'password' => bcrypt('password'),
         ]);
 
         $this->ownerB = User::create([
-            'firebase_uid' => 'uid-owner-b-'.uniqid(),
-            'name' => 'Owner B',
+            'firebase_uid' => 'uid-manager-b-'.uniqid(),
+            'name' => 'Manager B',
             'email' => 'ownerb-'.uniqid().'@example.com',
-            'role' => User::ROLE_OWNER,
+            'role' => User::ROLE_MANAGER,
             'is_active' => true,
             'password' => bcrypt('password'),
         ]);
@@ -167,7 +170,7 @@ class TourPackageDetailContentTest extends TestCase
     {
         $this->actingAs($this->ownerA);
 
-        $response = $this->put(route('owner.tour-packages.update', $this->package), [
+        $response = $this->put(route('admin.tour-packages.update', $this->package), [
             'destination_id' => $this->destination->id,
             'title' => 'Bromo Sunrise Tour Updated',
             'description' => 'Updated description.',
@@ -187,7 +190,7 @@ class TourPackageDetailContentTest extends TestCase
             'images' => [UploadedFile::fake()->image('gallery.jpg')],
         ]);
 
-        $response->assertRedirect(route('owner.tour-packages.index'))
+        $response->assertRedirect(route('admin.tour-packages.index'))
             ->assertSessionHasNoErrors();
 
         $this->package->refresh();
@@ -217,48 +220,51 @@ class TourPackageDetailContentTest extends TestCase
         ]);
 
         $this->actingAs($this->ownerA)
-            ->get(route('owner.tour-packages.show', $this->package))
+            ->get(route('admin.tour-packages.show', $this->package))
             ->assertOk()
             ->assertSee('Bromo Sunrise Tour')
             ->assertSee('Pickup')
             ->assertSee('Juanda Airport Terminal 1');
     }
 
-    public function test_owner_cannot_view_another_owners_package_detail_page(): void
+    public function test_manager_can_view_any_package_detail_page(): void
     {
         $this->actingAs($this->ownerA)
-            ->get(route('owner.tour-packages.show', $this->otherPackage))
-            ->assertForbidden();
+            ->get(route('admin.tour-packages.show', $this->otherPackage))
+            ->assertOk()
+            ->assertSee('Ubud Culture Tour');
     }
 
-    public function test_owner_cannot_update_another_owners_package(): void
+    public function test_manager_can_update_any_package(): void
     {
         $this->actingAs($this->ownerA);
 
-        $this->put(route('owner.tour-packages.update', $this->otherPackage), [
+        $this->put(route('admin.tour-packages.update', $this->otherPackage), [
             'destination_id' => $this->otherDestination->id,
-            'title' => 'Hijacked title',
-            'price' => 1,
+            'title' => 'Ubud Culture Tour Updated',
+            'price' => 600000,
             'duration_days' => 1,
-            'max_people' => 1,
-        ])->assertForbidden();
+            'max_people' => 8,
+        ])->assertRedirect(route('admin.tour-packages.index'))
+            ->assertSessionHasNoErrors();
 
-        $this->assertSame('Ubud Culture Tour', $this->otherPackage->fresh()->title);
+        $this->assertSame('Ubud Culture Tour Updated', $this->otherPackage->fresh()->title);
     }
 
-    public function test_owner_cannot_switch_package_to_a_destination_they_do_not_own(): void
+    public function test_manager_can_switch_package_to_another_destination(): void
     {
         $this->actingAs($this->ownerA);
 
-        $this->put(route('owner.tour-packages.update', $this->package), [
+        $this->put(route('admin.tour-packages.update', $this->package), [
             'destination_id' => $this->otherDestination->id,
             'title' => 'Moved package',
             'price' => 100000,
             'duration_days' => 1,
             'max_people' => 4,
-        ])->assertSessionHasErrors('destination_id');
+        ])->assertRedirect(route('admin.tour-packages.index'))
+            ->assertSessionHasNoErrors();
 
-        $this->assertSame($this->destination->id, $this->package->fresh()->destination_id);
+        $this->assertSame($this->otherDestination->id, $this->package->fresh()->destination_id);
     }
 
     public function test_content_based_upload_validation_rejects_a_non_image(): void
@@ -269,7 +275,7 @@ class TourPackageDetailContentTest extends TestCase
         // from the filename) so the validator has to sniff the real bytes.
         $path = tempnam(sys_get_temp_dir(), 'travelo');
         file_put_contents($path, 'this is not an image');
-        $fake = new \Illuminate\Http\UploadedFile($path, 'evil.jpg', 'image/jpeg', null, true);
+        $fake = new UploadedFile($path, 'evil.jpg', 'image/jpeg', null, true);
 
         $this->post(route('admin.tour-packages.store'), [
             'destination_id' => $this->destination->id,
@@ -344,9 +350,9 @@ class TourPackageDetailContentTest extends TestCase
     {
         // Build the demo catalog, then layer the detail content on top exactly
         // as DatabaseSeeder does.
-        $this->seed(\Database\Seeders\DestinationSeeder::class);
-        $this->seed(\Database\Seeders\TourPackageSeeder::class);
-        $this->seed(\Database\Seeders\TourPackageContentSeeder::class);
+        $this->seed(DestinationSeeder::class);
+        $this->seed(TourPackageSeeder::class);
+        $this->seed(TourPackageContentSeeder::class);
 
         $packages = TourPackage::whereIn('title', [
             'Bromo Sunrise Tour 1 Hari',

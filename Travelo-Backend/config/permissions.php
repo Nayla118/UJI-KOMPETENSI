@@ -3,8 +3,9 @@
 /**
  * Role -> permission map for the Travelo web portal.
  *
- * Roles answer WHAT a user may do; the destination_user pivot answers WHERE
- * they may do it. The two checks are always combined for non-admin users.
+ * Roles answer WHAT a user may do; regions answer WHERE gate_staff may scan.
+ * Admin and manager cover every destination; gate_staff covers only the
+ * destinations whose region is in their user_regions rows.
  *
  * `*` is reserved for the global admin. Route middleware uses the `permission:`
  * alias and controllers/Gate checks use the same names, so a permission is
@@ -16,10 +17,12 @@ return [
 
         'admin' => ['*'],
 
-        'owner' => [
+        'manager' => [
+            // Manager gets every management permission EXCEPT:
+            //   - tickets.redeem        (no scanner/redeem)
+            //   - admin.manage          (cannot create admin/manager accounts)
+            //   - admin.owners.manage   (legacy name, kept for clarity)
             'portal.access',
-            'tickets.redeem',
-            'scanner.history',
             'destinations.view',
             'destinations.create',
             'destinations.update',
@@ -39,27 +42,7 @@ return [
             'visitor_documents.view',
             'staff.manage',
             'activity.view',
-        ],
-
-        'manager' => [
-            'portal.access',
-            'tickets.redeem',
-            'scanner.history',
-            'destinations.view',
-            'destinations.update',
-            'packages.view',
-            'packages.update',
-            'availability.manage',
-            'bookings.view',
-            'change_requests.decide',
-            'refunds.manage',
-            'payments.view',
-            'reports.revenue',
-            'reports.checkin',
-            'visitor_documents.view',
-            // Deliberately absent: destinations.create/delete,
-            // packages.create/delete, promos.manage, staff.manage,
-            // activity.view, admin.manage and review moderation.
+            'tickets.reissue',
         ],
 
         'gate_staff' => [
@@ -96,10 +79,10 @@ return [
         'reports.revenue' => 'Revenue reports',
         'reports.checkin' => 'Check-in reports',
         'visitor_documents.view' => 'View visitor identity documents',
-        'staff.manage' => 'Manage destination staff',
+        'staff.manage' => 'Manage staff',
         'activity.view' => 'View activity log',
         'admin.manage' => 'Global admin management',
-        'admin.owners.manage' => 'Manage owner accounts',
         'tickets.reissue' => 'Reissue tickets',
     ],
+
 ];

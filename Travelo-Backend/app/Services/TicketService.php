@@ -38,6 +38,54 @@ class TicketService
     }
 
     /**
+     * Short, human-typable fallback code for the gate.
+     *
+     * The reference alone (TRV-000123) is only a display label and is
+     * sequential, so it must never be enough to redeem a ticket. This appends
+     * a 4-character HMAC derived from the booking id and ticket version:
+     * TRV-000123-9F3A. It is stable across re-downloads and rotates when the
+     * ticket is reissued.
+     */
+    public function manualCode(Booking $booking): string
+    {
+        $version = max(1, (int) ($booking->ticket_version ?: 1));
+
+        $signature = strtoupper(substr(
+            hash_hmac(
+                'sha256',
+                'ticket-manual|'.$booking->id.'|'.$version,
+                (string) config('app.key')
+            ),
+            0,
+            4
+        ));
+
+        return $this->reference($booking).'-'.$signature;
+    }
+
+    /**
+     * Resolve a typed backup code (case/space insensitive) to its booking.
+     * Returns null for a malformed code or one whose signature does not match.
+     */
+    public function findByManualCode(string $code): ?Booking
+    {
+        $normalized = strtoupper(preg_replace('/\s+/', '', trim($code)) ?? '');
+
+        if (! preg_match('/^TRV-(\d{6,})-([0-9A-F]{4})$/', $normalized, $matches)) {
+            return null;
+        }
+
+        $booking = Booking::with(['payment', 'tourPackage.destination', 'visitors', 'user'])
+            ->find((int) $matches[1]);
+
+        if (! $booking) {
+            return null;
+        }
+
+        return hash_equals($this->manualCode($booking), $normalized) ? $booking : null;
+    }
+
+    /**
      * Issue (or re-read) the signed token for a paid booking.
      *
      * @return array{token: string, payload: array<string, mixed>, issued_at: ?string}
@@ -177,23 +225,43 @@ class TicketService
     /**
      * Atomically redeem a ticket for gate staff.
      *
+     * Accepts either the signed QR token or the short manual code printed on
+     * the invoice (TRV-000123-9F3A), so a broken camera or a dead phone screen
+     * does not block entry. Both paths go through the same validity checks and
+     * the same atomic UPDATE.
+     *
      * The conditional UPDATE is what prevents double entry: even two
      * simultaneous scans can only flip "unused" -> "used" once.
      *
      * @return array{ok: bool, reason: ?string, message: string, data: array<string, mixed>}
      */
-    public function redeem(string $token, User $staff): array
+    public function redeem(string $credential, User $staff): array
     {
-        $payload = $this->verifyToken($token);
+        $credential = trim($credential);
+        $method = 'qr_token';
+        $payload = $this->verifyToken($credential);
+        $booking = null;
 
-        if ($payload === null) {
-            return $this->redemptionFailure(self::REASON_INVALID_TOKEN, 'This ticket is not valid.');
+        if ($payload !== null) {
+            $booking = Booking::with(['payment', 'tourPackage.destination', 'visitors', 'user'])
+                ->find($payload['booking_id'] ?? 0);
+        } else {
+            // Not a signed token: a staff member may have typed the backup code
+            // from the invoice. Its HMAC signature is checked here, so a bare or
+            // guessed reference (TRV-000123) can never redeem a ticket.
+            $booking = $this->findByManualCode($credential);
+
+            if ($booking !== null) {
+                $method = 'manual_code';
+                $payload = [
+                    'booking_id' => $booking->id,
+                    'reference' => $this->reference($booking),
+                    'version' => max(1, (int) ($booking->ticket_version ?: 1)),
+                ];
+            }
         }
 
-        $booking = Booking::with(['payment', 'tourPackage.destination', 'visitors', 'user'])
-            ->find($payload['booking_id'] ?? 0);
-
-        if (! $booking) {
+        if (! $booking || $payload === null) {
             return $this->redemptionFailure(self::REASON_INVALID_TOKEN, 'This ticket is not valid.');
         }
 
@@ -301,6 +369,7 @@ class TicketService
                 'booking_id' => $booking->id,
                 'destination_id' => $destinationId,
                 'used_at' => $booking->ticket_used_at?->toIso8601String(),
+                'method' => $method,
             ]
         );
 

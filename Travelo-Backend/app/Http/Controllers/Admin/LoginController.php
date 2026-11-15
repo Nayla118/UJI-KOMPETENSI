@@ -43,13 +43,19 @@ class LoginController extends Controller
                 return redirect()->intended(route('admin.dashboard'));
             }
 
-            // Gate staff have exactly one operational screen.
-            if ($user->isGateStaff()) {
-                return redirect()->intended(route('owner.scanner'));
+            // Manager uses the /admin panel.
+            if ($user->isManager()) {
+                return redirect()->intended(route('admin.dashboard'));
             }
 
-            // Owner and manager both use the owner portal.
-            return redirect()->intended(route('owner.dashboard'));
+            // Gate staff have exactly one operational screen.
+            if ($user->isGateStaff()) {
+                return redirect()->intended(route('staff.scanner'));
+            }
+
+            return back()->withErrors([
+                'email' => 'Email atau password salah, atau akun tidak aktif.',
+            ])->onlyInput('email');
         }
 
         return back()->withErrors([

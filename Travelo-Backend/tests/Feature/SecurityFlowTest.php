@@ -410,24 +410,28 @@ class SecurityFlowTest extends TestCase
         $this->assertSame('confirmed', $booking->booking_status);
     }
 
-    public function test_owner_cannot_reach_admin_management_routes_but_can_reach_gate_endpoints(): void
+    public function test_manager_cannot_reach_admin_management_routes_or_redeem(): void
     {
-        $owner = User::create([
-            'firebase_uid' => 'owner-'.uniqid(),
-            'name' => 'Gate Owner',
-            'email' => 'owner-'.uniqid().'@example.com',
-            'role' => User::ROLE_OWNER,
+        $manager = User::create([
+            'firebase_uid' => 'manager-'.uniqid(),
+            'name' => 'Manager',
+            'email' => 'manager-'.uniqid().'@example.com',
+            'role' => User::ROLE_MANAGER,
             'password' => bcrypt('synthetic-password'),
         ]);
 
-        $this->actingAs($owner)->get('/admin')->assertForbidden();
-        $this->actingAs($owner)->get('/admin/users')->assertForbidden();
-        $this->actingAs($owner)->get('/admin/export/users')->assertForbidden();
+        // Managers run the operational portal but not admin-only management.
+        $this->actingAs($manager)->get('/admin')->assertOk();
+        $this->actingAs($manager)->get('/admin/reports')->assertOk();
+        $this->actingAs($manager)->get('/admin/users')->assertForbidden();
+        $this->actingAs($manager)->get('/admin/managers')->assertForbidden();
+        $this->actingAs($manager)->get('/admin/export/users')->assertForbidden();
 
-        // The ticket foundation is intentionally available to gate owner.
-        $this->actingAs($owner)
+        // Managers must never scan or redeem tickets.
+        $this->actingAs($manager)->get('/admin/scanner')->assertForbidden();
+        $this->actingAs($manager)
             ->postJson('/admin/tickets/redeem', ['token' => 'not-a-valid-token'])
-            ->assertStatus(422);
+            ->assertForbidden();
     }
 
     public function test_traveller_cannot_reach_the_admin_panel_or_gate_endpoints(): void
