@@ -52,7 +52,7 @@ Dokumen ini adalah ikhtisar project. Panduan operasional yang lebih rinci (setup
 - **Booking & pembayaran** — daftar, detail, ubah status booking/pembayaran, dan riwayat pembayaran.
 - **Permintaan pembatalan** — antrean approval/rejection dengan catatan admin, estimasi refund bertingkat, dan opsi refund otomatis via Midtrans (`TRAVELO_AUTO_REFUND=true`) atau manual.
 - **Promo & voucher** — CRUD kode, tipe diskon, kuota, jadwal, batas paket/destinasi, riwayat pemakaian, aktif/nonaktif, dan audit log.
-- **Scanner tiket** — verifikasi dan redeem QR tiket; admin dapat mengakses semua destinasi, owner hanya destinasi yang ditugaskan.
+- **Scanner tiket** — verifikasi dan redeem QR tiket; admin dapat mengakses semua destinasi, gate staff hanya region yang ditugaskan, dan manager tidak memegang izin scanner.
 - **Moderasi ulasan** — sembunyikan/tampilkan ulasan dengan alasan.
 - **Pengguna & activity log** — kelola pengguna dan audit trail perubahan penting.
 
@@ -351,14 +351,15 @@ Dokumen identitas disimpan di disk privat, tidak pernah di `public`, dan dibersi
 | Role | Akses |
 |---|---|
 | `traveller` | API Android: booking, pembayaran, e-ticket, pembatalan, ulasan, profil |
-| `admin` | Seluruh panel admin, termasuk laporan/analitik, scanner semua destinasi, moderasi ulasan, refund, kelola owner |
-| `owner` | Portal `/owner`: scanner tiket, kunjungan, dan laporan check-in hanya untuk destinasi yang ditugaskan |
+| `admin` | Seluruh panel admin (`*`), scanner semua destinasi, laporan, refund, moderasi, kelola manager & staff |
+| `manager` | Panel admin untuk destinasi, paket, kuota, promo, booking, pembayaran, laporan, refund, dokumen pengunjung, dan staff yang ia buat. **Tidak** punya scanner/redeem dan **tidak** bisa membuat akun admin/manager |
+| `gate_staff` | Portal `/staff`: scanner + riwayat scan sendiri, hanya untuk destinasi di region yang ditugaskan |
 
 Middleware yang dipakai:
 
-- `auth:sanctum` untuk API traveller,
-- `auth` + `role:admin` untuk halaman manajemen,
-- `auth` + `role:admin,owner` untuk scanner gerbang.
+- `auth:sanctum` + `active` untuk API traveller,
+- `auth` + `active` + `permission:<nama>` untuk seluruh halaman portal,
+- `permission:tickets.redeem` untuk scanner, dengan pengecekan region di `TicketService`.
 
 ---
 
@@ -684,4 +685,4 @@ cd Travelo-Backend
 
 ## Status Project
 
-Project berada dalam tahap pengembangan aktif. Riwayat perubahan terakhir (redesign invoice/tiket, kode cadangan tiket, portal staff/manager) masih berada di working tree dan perlu di-commit sebelum presentasi. CI di `.github/workflows/ci.yml` menjadi gerbang kualitas: backend test + Pint dan Android unit test berjalan otomatis pada setiap push/PR.
+Project berada dalam tahap pengembangan aktif dan seluruh pekerjaan terakhir sudah di-commit ke branch `main` (belum di-push). CI di `.github/workflows/ci.yml` menjadi gerbang kualitas: backend test + Pint dan Android unit test berjalan otomatis pada setiap push/PR.
