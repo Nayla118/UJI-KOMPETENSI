@@ -212,11 +212,22 @@ private fun DestinationContent(
     val destination = state.destination ?: return
     val listState = rememberLazyListState()
 
-    LaunchedEffect(focusReviews, focusReviewId, destination.id) {
+    // Tour packages sit between the destination summary and the reviews, so a
+    // review deep link has to scroll past however many tour rows are currently
+    // listed. A loading, error, or empty state still occupies exactly one row.
+    val tourRowCount = when {
+        state.toursError != null -> 1
+        state.isLoading -> 1
+        state.tourPackages.isEmpty() -> 1
+        else -> state.tourPackages.size
+    }
+    val reviewsHeaderIndex = 2 + tourRowCount
+
+    LaunchedEffect(focusReviews, focusReviewId, destination.id, reviewsHeaderIndex) {
         if (focusReviews) {
-            // Hero image is item 0; item 1 contains the destination summary and
-            // the reviews header, so the review content is immediately visible.
-            listState.animateScrollToItem(1)
+            // Item 0 is the hero, item 1 ends with the "Tour packages" header,
+            // then the tour rows, then the reviews header.
+            listState.animateScrollToItem(reviewsHeaderIndex)
         }
     }
 
@@ -316,6 +327,69 @@ private fun DestinationContent(
 
                 Spacer(Modifier.height(TraveloSpacing.lg))
 
+                TraveloSectionHeader(title = "Tour packages")
+                Spacer(Modifier.height(TraveloSpacing.xxs))
+            }
+        }
+
+        when {
+            state.toursError != null -> {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = TraveloSpacing.screen, vertical = TraveloSpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Couldn't load tour packages.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PlumMuted,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Start
+                        )
+                        TextButton(onClick = onRetryTours) {
+                            Text(
+                                text = "Retry",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Rosewood
+                            )
+                        }
+                    }
+                }
+            }
+
+            state.isLoading -> {
+                item { TraveloInlineLoading() }
+            }
+
+            state.tourPackages.isEmpty() -> {
+                item {
+                    TraveloEmptyState(
+                        title = "No tour packages yet",
+                        message = "There are no tour packages for this destination right now.",
+                        horizontalPadding = TraveloSpacing.screen
+                    )
+                }
+            }
+
+            else -> {
+                items(state.tourPackages, key = { it.id }) { tourPackage ->
+                    TraveloTourPackageRow(
+                        tourPackage = tourPackage,
+                        onClick = { onTourPackageClick(tourPackage.id) },
+                        modifier = Modifier.padding(
+                            horizontal = TraveloSpacing.screen,
+                            vertical = TraveloSpacing.xxs
+                        )
+                    )
+                }
+            }
+        }
+
+        item {
+            Column(modifier = Modifier.padding(horizontal = TraveloSpacing.screen)) {
+                Spacer(Modifier.height(TraveloSpacing.lg))
                 TraveloSectionHeader(title = stringResource(R.string.reviews_title))
                 Spacer(Modifier.height(TraveloSpacing.xxs))
             }
@@ -448,69 +522,6 @@ private fun DestinationContent(
                             }
                         }
                     }
-                }
-            }
-        }
-
-        item {
-            Column(modifier = Modifier.padding(horizontal = TraveloSpacing.screen)) {
-                Spacer(Modifier.height(TraveloSpacing.lg))
-                TraveloSectionHeader(title = "Tour packages")
-                Spacer(Modifier.height(TraveloSpacing.xxs))
-            }
-        }
-
-        when {
-            state.toursError != null -> {
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = TraveloSpacing.screen, vertical = TraveloSpacing.xs),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Couldn't load tour packages.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = PlumMuted,
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Start
-                        )
-                        TextButton(onClick = onRetryTours) {
-                            Text(
-                                text = "Retry",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Rosewood
-                            )
-                        }
-                    }
-                }
-            }
-
-            state.isLoading -> {
-                item { TraveloInlineLoading() }
-            }
-
-            state.tourPackages.isEmpty() -> {
-                item {
-                    TraveloEmptyState(
-                        title = "No tour packages yet",
-                        message = "There are no tour packages for this destination right now.",
-                        horizontalPadding = TraveloSpacing.screen
-                    )
-                }
-            }
-
-            else -> {
-                items(state.tourPackages, key = { it.id }) { tourPackage ->
-                    TraveloTourPackageRow(
-                        tourPackage = tourPackage,
-                        onClick = { onTourPackageClick(tourPackage.id) },
-                        modifier = Modifier.padding(
-                            horizontal = TraveloSpacing.screen,
-                            vertical = TraveloSpacing.xxs
-                        )
-                    )
                 }
             }
         }
