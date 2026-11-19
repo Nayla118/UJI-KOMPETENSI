@@ -729,6 +729,8 @@ class BookingController extends Controller
                 'tier_label' => $calculation['tier_label'],
                 'days_before' => $calculation['days_before'],
                 'eligible' => $calculation['eligible'],
+                'grace_applied' => $calculation['grace_applied'],
+                'grace_hours' => $calculation['grace_hours'],
                 'reason' => $calculation['reason'] ?? null,
             ],
         ]);

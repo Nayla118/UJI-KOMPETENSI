@@ -6,6 +6,7 @@ use App\Jobs\ProcessAutoRefund;
 use App\Models\Booking;
 use App\Models\BookingChangeRequest;
 use App\Models\Destination;
+use App\Models\Payment;
 use App\Models\TourPackage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,6 +79,16 @@ class BookingChangeRequestTest extends TestCase
     private function date(int $days): string
     {
         return now()->addDays($days)->toDateString();
+    }
+
+    private function markPaidAt(\DateTimeInterface $paidAt): void
+    {
+        Payment::create([
+            'booking_id' => $this->booking->id,
+            'payment_status' => Payment::STATUS_PAID,
+            'amount' => $this->booking->total_price,
+            'paid_at' => $paidAt,
+        ]);
     }
 
     private function submit(array $payload)
@@ -326,6 +337,135 @@ class BookingChangeRequestTest extends TestCase
 
         $this->actingAs($this->admin)
             ->patch(route('admin.change-requests.refund', $change), [])
+            ->assertSessionHasErrors('change_request');
+    }
+
+    public function test_approval_applies_the_grace_window_for_a_last_minute_booking(): void
+    {
+        config([
+            'travelo.refund.auto_refund' => false,
+            'travelo.refund.grace_hours' => 24,
+        ]);
+
+        // Tomorrow's trip would normally pay 0%, but the payment is one hour old.
+        $this->booking->update(['booking_date' => $this->date(1)]);
+        $this->markPaidAt(now()->subHour());
+
+        $this->submit(['type' => 'cancellation'])->assertStatus(201);
+        $change = BookingChangeRequest::query()->firstOrFail();
+        $this->approve($change)->assertRedirect();
+
+        $change->refresh();
+        $this->assertSame(BookingChangeRequest::REFUND_PENDING, $change->refund_status);
+        $this->assertSame(100, $change->refund_percentage);
+        $this->assertEqualsWithDelta(2000000, (float) $change->refund_amount, 0.01);
+    }
+
+    public function test_admin_can_override_a_zero_percent_refund(): void
+    {
+        config([
+            'travelo.refund.auto_refund' => false,
+            'travelo.refund.grace_hours' => 0,
+        ]);
+
+        $this->booking->update(['booking_date' => $this->date(1)]);
+
+        $this->submit(['type' => 'cancellation'])->assertStatus(201);
+        $change = BookingChangeRequest::query()->firstOrFail();
+        $this->approve($change)->assertRedirect();
+
+        $this->assertSame(BookingChangeRequest::REFUND_NOT_APPLICABLE, $change->fresh()->refund_status);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.change-requests.refund-override', $change), [
+                'refund_amount' => 500000,
+                'refund_note' => 'Goodwill refund',
+            ])
+            ->assertRedirect();
+
+        $change->refresh();
+        $this->assertSame(BookingChangeRequest::REFUND_PENDING, $change->refund_status);
+        $this->assertEqualsWithDelta(500000, (float) $change->refund_amount, 0.01);
+        $this->assertSame(25, $change->refund_percentage);
+        $this->assertSame('Goodwill refund', $change->refund_note);
+        $this->assertDatabaseHas('activity_logs', [
+            'description' => 'Booking refund amount overridden',
+            'subject_id' => $this->booking->id,
+        ]);
+    }
+
+    public function test_override_cannot_exceed_the_amount_paid(): void
+    {
+        config([
+            'travelo.refund.auto_refund' => false,
+            'travelo.refund.grace_hours' => 0,
+        ]);
+
+        $this->booking->update(['booking_date' => $this->date(1)]);
+
+        $this->submit(['type' => 'cancellation'])->assertStatus(201);
+        $change = BookingChangeRequest::query()->firstOrFail();
+        $this->approve($change)->assertRedirect();
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.change-requests.refund-override', $change), [
+                'refund_amount' => 2000001,
+            ])
+            ->assertSessionHasErrors('change_request');
+
+        $this->assertEqualsWithDelta(0, (float) $change->fresh()->refund_amount, 0.01);
+    }
+
+    public function test_marking_refunded_requires_a_positive_amount(): void
+    {
+        config([
+            'travelo.refund.auto_refund' => false,
+            'travelo.refund.grace_hours' => 0,
+        ]);
+
+        $this->booking->update(['booking_date' => $this->date(1)]);
+
+        $this->submit(['type' => 'cancellation'])->assertStatus(201);
+        $change = BookingChangeRequest::query()->firstOrFail();
+        $this->approve($change)->assertRedirect();
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.change-requests.refund', $change), [
+                'refund_note' => 'Should not be accepted',
+            ])
+            ->assertSessionHasErrors('change_request');
+
+        $this->assertSame(
+            BookingChangeRequest::REFUND_NOT_APPLICABLE,
+            $change->fresh()->refund_status
+        );
+    }
+
+    public function test_refund_cannot_be_overridden_after_money_was_marked_sent(): void
+    {
+        config([
+            'travelo.refund.auto_refund' => false,
+            'travelo.refund.grace_hours' => 0,
+        ]);
+
+        $this->booking->update(['booking_date' => $this->date(4)]);
+
+        $this->submit(['type' => 'cancellation'])->assertStatus(201);
+        $change = BookingChangeRequest::query()->firstOrFail();
+        $this->approve($change)->assertRedirect();
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.change-requests.refund', $change), [
+                'refund_reference' => 'BCA-99881',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('BCA-99881', $change->fresh()->refund_reference);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.change-requests.refund-override', $change), [
+                'refund_amount' => 1000,
+            ])
             ->assertSessionHasErrors('change_request');
     }
 

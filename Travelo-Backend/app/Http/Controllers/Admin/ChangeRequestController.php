@@ -102,11 +102,38 @@ class ChangeRequestController extends Controller
     {
         $validated = $request->validate([
             'refund_note' => ['nullable', 'string', 'max:1000'],
+            'refund_reference' => ['nullable', 'string', 'max:255'],
         ]);
 
         $result = $this->changes->markRefunded(
             $changeRequest,
             $request->user(),
+            $validated['refund_note'] ?? null,
+            $validated['refund_reference'] ?? null
+        );
+
+        if (! $result['ok']) {
+            return back()->withErrors(['change_request' => $result['message']]);
+        }
+
+        return back()->with('success', $result['message']);
+    }
+
+    /**
+     * Manual override of the refund snapshot (0%-tier goodwill refunds and
+     * agreed partial amounts). Blocked once the money is processing/refunded.
+     */
+    public function overrideRefund(Request $request, BookingChangeRequest $changeRequest): RedirectResponse
+    {
+        $validated = $request->validate([
+            'refund_amount' => ['required', 'numeric', 'min:0'],
+            'refund_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $result = $this->changes->overrideRefund(
+            $changeRequest,
+            $request->user(),
+            (float) $validated['refund_amount'],
             $validated['refund_note'] ?? null
         );
 

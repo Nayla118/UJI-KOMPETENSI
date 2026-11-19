@@ -753,16 +753,18 @@ Pilih paket & tanggal
 4. Saat persetujuan, `RefundPolicyService` menghitung refund dari **nominal yang benar-benar dibayar** (`bookings.total_price`, sudah termasuk diskon promo), lalu snapshot-nya disimpan di `booking_change_requests`:
    - `refund_percentage` — persentase tier (100 / 50 / 0);
    - `refund_amount` — nominal refund pada saat itu (bukan dihitung ulang saat laporan).
+   - **Grace window:** bila permintaan pembatalan dibuat ≤ `TRAVELO_REFUND_GRACE_HOURS` (default `24`, isi `0` untuk mematikan) setelah `payments.paid_at`, refund dipaksa **100%** dan `tier_label` menjelaskan alasannya. Jendela diukur dari **waktu request**, bukan waktu approval, agar review yang lambat tidak menghapus hak traveller.
 5. Status refund mengikuti snapshot:
    - tidak eligible/0% → `refund_status = not_applicable`;
    - auto-refund aktif dan nominal > 0 → `processing`, job `ProcessAutoRefund` diantrekan;
    - manual → `pending`.
 6. Refund otomatis via Midtrans mengirim **`refund_amount`**, bukan `total_price`, sehingga tier parsial (misalnya 50%) tidak berubah menjadi refund penuh. Kunci idempotensi tetap `travelo_refund_{change_request_id}`.
 7. Gagal gateway → `failed` + alasan, bisa di-retry dari panel admin; booking tetap `cancelled`.
-8. Jalur manual tetap tersedia: admin menandai `refunded` setelah dana dikembalikan (`refunded_at` diisi pada saat itu).
-9. Semua transisi dicatat di `activity_logs` dan dikirim sebagai push notification.
-10. Nominal dan persentase snapshot ditampilkan di daftar/detail pembatalan panel admin & owner, serta pada kartu booking Android (`latest_change_request.refund_percentage` dan `refund_amount`).
-11. Backfill aditif untuk data lama: baris `refunded` yang `refund_amount`-nya masih `NULL` diisi dari `bookings.total_price` dengan persentase 100% (perilaku lama = refund penuh). Tidak ada baris yang dihapus atau ditimpa bila snapshot sudah ada.
+8. Jalur manual tetap tersedia: admin menandai `refunded` setelah dana dikembalikan (`refunded_at` diisi saat itu). Nominal harus > 0 sebelum status boleh menjadi `refunded`; referensi bank/Midtrans opsional disimpan di `refund_reference`.
+9. Admin dapat **override** `refund_amount` (goodwill untuk tier 0% atau nominal kesepakatan lain) selama status belum `processing`/`refunded`. Nominal dibatasi 0..`total_price`, persentase dihitung ulang, dan perubahan dicatat di `activity_logs` sebagai `Booking refund amount overridden`.
+10. Semua transisi dicatat di `activity_logs` dan dikirim sebagai push notification.
+11. Nominal dan persentase snapshot ditampilkan di daftar/detail pembatalan panel admin & owner, serta pada kartu booking Android (`latest_change_request.refund_percentage` dan `refund_amount`).
+12. Backfill aditif untuk data lama: baris `refunded` yang `refund_amount`-nya masih `NULL` diisi dari `bookings.total_price` dengan persentase 100% (perilaku lama = refund penuh). Tidak ada baris yang dihapus atau ditimpa bila snapshot sudah ada.
 
 ### 12.4 Ulasan terverifikasi
 

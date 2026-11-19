@@ -132,7 +132,12 @@ class BookingChangeService
             // Snapshot the refund policy at approval time. The snapshot is the
             // source of truth for how much should be refunded, so a later
             // policy change cannot retroactively alter an approved refund.
-            $calculation = $this->refundPolicy->calculate($booking);
+            // The request time (not the approval time) drives the grace window.
+            $calculation = $this->refundPolicy->calculate(
+                $booking,
+                null,
+                $locked->created_at
+            );
             $locked->refund_percentage = $calculation['percentage'];
             $locked->refund_amount = $calculation['refund_amount'];
 
@@ -247,10 +252,104 @@ class BookingChangeService
     }
 
     /**
+     * Replace the refund snapshot with an amount an admin decided manually.
+     *
+     * Needed when the policy tier pays 0% but the operator still chooses to
+     * refund (goodwill), or when a partial amount is agreed outside the tier
+     * table. Blocked once the money is already moving (processing/refunded) so
+     * the audit trail cannot be rewritten after the fact.
+     *
      * @return array{ok: bool, message: string, code?: string, request?: BookingChangeRequest}
      */
-    public function markRefunded(BookingChangeRequest $change, User $admin, ?string $note = null): array
-    {
+    public function overrideRefund(
+        BookingChangeRequest $change,
+        User $admin,
+        float $amount,
+        ?string $note = null
+    ): array {
+        if ($change->type !== BookingChangeRequest::TYPE_CANCELLATION
+            || $change->status !== BookingChangeRequest::STATUS_APPROVED) {
+            return $this->fail('Only an approved cancellation can have its refund adjusted.', 'not_refundable');
+        }
+
+        if (in_array($change->refund_status, [
+            BookingChangeRequest::REFUND_PROCESSING,
+            BookingChangeRequest::REFUND_REFUNDED,
+        ], true)) {
+            return $this->fail('This refund is already being processed or completed.', 'refund_locked');
+        }
+
+        $booking = $change->booking()->first();
+
+        if ($booking === null) {
+            return $this->fail('The booking no longer exists.', 'missing_booking');
+        }
+
+        $total = round((float) $booking->total_price, 2);
+        $amount = round($amount, 2);
+
+        if ($amount < 0 || $amount > $total) {
+            return $this->fail(
+                'The refund amount must be between 0 and the amount paid.',
+                'invalid_amount'
+            );
+        }
+
+        $before = [
+            'refund_percentage' => $change->refund_percentage,
+            'refund_amount' => $change->refund_amount,
+            'refund_status' => $change->refund_status,
+        ];
+
+        $status = $change->refund_status;
+
+        if ($amount <= 0) {
+            $status = BookingChangeRequest::REFUND_NOT_APPLICABLE;
+        } elseif ($status === BookingChangeRequest::REFUND_NOT_APPLICABLE) {
+            $status = BookingChangeRequest::REFUND_PENDING;
+        }
+
+        $change->forceFill([
+            'refund_amount' => $amount,
+            'refund_percentage' => $total > 0 ? (int) round($amount / $total * 100) : 0,
+            'refund_status' => $status,
+            'refund_note' => $this->cleanText($note) ?? $change->refund_note,
+        ])->save();
+
+        ActivityLog::log(
+            'Booking refund amount overridden',
+            Booking::class,
+            $change->booking_id,
+            User::class,
+            $admin->id,
+            [
+                'change_request_id' => $change->id,
+                'before' => $before,
+                'after' => [
+                    'refund_percentage' => $change->refund_percentage,
+                    'refund_amount' => $change->refund_amount,
+                    'refund_status' => $change->refund_status,
+                ],
+                'note' => $change->refund_note,
+            ]
+        );
+
+        return [
+            'ok' => true,
+            'message' => 'Refund amount updated.',
+            'request' => $change->fresh(),
+        ];
+    }
+
+    /**
+     * @return array{ok: bool, message: string, code?: string, request?: BookingChangeRequest}
+     */
+    public function markRefunded(
+        BookingChangeRequest $change,
+        User $admin,
+        ?string $note = null,
+        ?string $reference = null
+    ): array {
         if ($change->type !== BookingChangeRequest::TYPE_CANCELLATION
             || $change->status !== BookingChangeRequest::STATUS_APPROVED) {
             return $this->fail('Only an approved cancellation can be marked refunded.', 'not_refundable');
@@ -260,10 +359,20 @@ class BookingChangeService
             return $this->fail('This refund is already marked as refunded.', 'already_refunded');
         }
 
+        // A refund of zero is not a transfer. Requiring a positive snapshot
+        // stops an empty "mark as sent" from hiding money that never moved.
+        if (round((float) ($change->refund_amount ?? 0), 2) <= 0) {
+            return $this->fail(
+                'Set a refund amount before marking the money as sent.',
+                'missing_amount'
+            );
+        }
+
         $change->forceFill([
             'refund_status' => BookingChangeRequest::REFUND_REFUNDED,
             'refunded_at' => now(),
             'refund_note' => $this->cleanText($note) ?? $change->refund_note,
+            'refund_reference' => $this->cleanText($reference) ?? $change->refund_reference,
         ])->save();
 
         ActivityLog::log(

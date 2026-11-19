@@ -537,8 +537,10 @@ Batas waktu:
 1. Traveller mengirim permintaan lewat `POST /bookings/{id}/change-requests`.
 2. Booking **tidak berubah** selama status masih `pending`.
 3. Admin menyetujui → booking menjadi `cancelled`, refund ditandai `pending` (atau `processing` jika auto-refund aktif).
-4. Refund diproses otomatis via Midtrans jika `TRAVELO_AUTO_REFUND=true`, atau ditandai `refunded` secara manual oleh admin setelah saldo dikembalikan. Gagal gateway ditangani sebagai `failed` dan dapat di-retry dari panel admin, tanpa refund ganda.
-5. Semua transisi dicatat di `activity_logs` dan dikirim sebagai push notification.
+4. Nominal refund memakai snapshot saat approval: **≥7 hari 100%**, **3–6 hari 50%**, **<3 hari 0%**. Jika pembatalan **diajukan** dalam 24 jam setelah pembayaran (`TRAVELO_REFUND_GRACE_HOURS`, default `24`, isi `0` untuk menonaktifkan), refund menjadi **100%** apa pun tiernya. Jendela dihitung dari waktu permintaan, bukan waktu approval, supaya review yang lambat tidak menghapus hak traveller.
+5. Admin dapat **menimpa nominal refund** (misalnya refund goodwill untuk tier 0% atau nominal kesepakatan lain) selama status belum `processing`/`refunded`; perubahan masuk `activity_logs`.
+6. Refund diproses otomatis via Midtrans jika `TRAVELO_AUTO_REFUND=true`, atau ditandai `refunded` secara manual oleh admin setelah saldo dikembalikan. Nominal refund wajib > 0 sebelum bisa ditandai terkirim, dan referensi bank/Midtrans dapat disimpan. Gagal gateway ditangani sebagai `failed` dan dapat di-retry dari panel admin, tanpa refund ganda.
+7. Semua transisi dicatat di `activity_logs` dan dikirim sebagai push notification.
 
 ### Ulasan terverifikasi
 
@@ -605,7 +607,7 @@ Hasil verifikasi terakhir:
 
 - **366 test lulus**, 2.140 assertions.
 - Cakupan utama: filter/sort/pagination katalog, availability/kuota, pembatalan, kebijakan refund bertingkat + preview endpoint, push notification, pembayaran, batas waktu & auto-expire pembayaran, lifecycle tiket, identitas pengunjung, ulasan, wishlist/favorit, promo/voucher, laporan/analitik admin, keamanan, OTP, dan profil.
-- `RefundPolicyTest` (12 test) memverifikasi setiap tier refund (H-7, H-3, hari H), batas hari, timezone (Asia/Jakarta), booking belum dibayar, tiket sudah dipakai, perhitungan dengan diskon promo, dan preview endpoint hanya untuk pemilik.
+- `RefundPolicyTest` (16 test) memverifikasi setiap tier refund (H-7, H-3, hari H), batas hari, timezone (Asia/Jakarta), booking belum dibayar, tiket sudah dipakai, perhitungan dengan diskon promo, grace window 24 jam (aktif, kedaluwarsa, dihitung dari waktu request, dan bisa dimatikan), serta preview endpoint hanya untuk pemilik.
 - `PushNotificationTest` (16 test) memeriksa payload data-only tiap notifikasi: `type`/`screen`/id yang benar, tidak ada field sensitif, serta tidak adanya blok `notification` agar PendingIntent Android selalu dipakai.
 
 ### Android
@@ -657,8 +659,8 @@ cd Travelo-Backend
 ## 14. Batasan yang Diketahui
 
 - **Push notification nyata** belum terverifikasi karena service account Firebase di lingkungan pengembangan masih placeholder (`private_key` kosong). Pengiriman dilewati dengan aman.
-- **Refund** mengikuti kebijakan bertingkat (≥7 hari: 100%, 3–6 hari: 50%, <3 hari: 0%) dihitung dari jumlah yang dibayar (termasuk diskon promo). Secara default refund disetujui manual oleh admin; dengan `TRAVELO_AUTO_REFUND=true` refund diproses otomatis lewat Midtrans Refund API (antrean dengan kunci idempotensi, tanpa refund ganda, jalur manual sebagai fallback).
-- **Nilai refund laporan** memakai `bookings.total_price` karena belum ada kolom nominal refund parsial; refund diasumsikan penuh.
+- **Refund** mengikuti kebijakan bertingkat (≥7 hari: 100%, 3–6 hari: 50%, <3 hari: 0%) dihitung dari jumlah yang dibayar (termasuk diskon promo). Pembatalan yang diajukan dalam 24 jam setelah pembayaran otomatis mendapat 100% (grace window, dapat diatur lewat `TRAVELO_REFUND_GRACE_HOURS`). Admin juga dapat menimpa nominal refund sebelum dana diproses. Secara default refund disetujui manual oleh admin; dengan `TRAVELO_AUTO_REFUND=true` refund diproses otomatis lewat Midtrans Refund API (antrean dengan kunci idempotensi, tanpa refund ganda, jalur manual sebagai fallback).
+- **Nilai refund laporan** memakai `booking_change_requests.refund_amount` pada tanggal `refunded_at`, sehingga refund parsial dan override admin terhitung benar; refund tidak pernah dimundurkan ke tanggal penjualan.
 - **Export PDF laporan** berupa HTML siap cetak (Print → Save as PDF), sama seperti export lain di project; belum ada file PDF biner karena tidak menambah dependency dompdf.
 - **Verifikasi perangkat/emulator** untuk alur pembayaran dan scan tiket belum dilakukan pada pass terakhir karena `adb`/emulator tidak tersedia di lingkungan build.
 - **Release build Android** tidak lagi jatuh ke URL ngrok bawaan: build release gagal jika `travelo.releaseBaseUrl` belum diisi. Signing release membaca `keystore.properties` (contoh di `Travelo-Android/keystore.properties.example`), dan `isMinifyEnabled` masih `false` sampai alur R8 diuji di perangkat nyata.

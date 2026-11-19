@@ -156,6 +156,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
     Route::patch('/change-requests/{changeRequest}/refund', [ChangeRequestController::class, 'markRefunded'])
         ->middleware('permission:refunds.manage')
         ->name('change-requests.refund');
+    Route::patch('/change-requests/{changeRequest}/refund/override', [ChangeRequestController::class, 'overrideRefund'])
+        ->middleware('permission:refunds.manage')
+        ->name('change-requests.refund-override');
     Route::patch('/change-requests/{changeRequest}/refund/retry', [ChangeRequestController::class, 'retryRefund'])
         ->middleware('permission:refunds.manage')
         ->name('change-requests.refund-retry');

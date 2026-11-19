@@ -267,18 +267,30 @@ Alurnya:
    - **≥ 7 hari → 100%**
    - **3–6 hari → 50%**
    - **< 3 hari → 0%**
+   - **Grace window:** jika pembatalan **diajukan** dalam 24 jam setelah
+     pembayaran (`TRAVELO_REFUND_GRACE_HOURS`, isi `0` untuk mematikan), refund
+     langsung **100%** — melindungi booking last-minute yang dibatalkan hampir
+     seketika. Jendela ini dihitung dari **waktu request**, bukan waktu approval,
+     supaya review yang lambat tidak menghapus hak traveller.
 5. Booking menjadi `cancelled`; kursi dan kuota promo dilepas.
-6. Refund:
+6. Admin bisa **menimpa nominal refund** (misalnya refund goodwill untuk tier 0%
+   atau nominal kesepakatan lain) selama refund belum `processing`/`refunded`.
+   Perubahan nominal, persentase, dan status dicatat di `activity_logs`.
+7. Refund:
    - default: admin menandai **refunded** setelah uang dikembalikan manual;
+     nominal refund harus > 0 dan referensi bank/Midtrans boleh disimpan;
    - jika `TRAVELO_AUTO_REFUND=true`: job queue memanggil Midtrans Refund API
      dengan idempotency key, dan statusnya `processing` → `refunded`/`failed`.
-7. Traveller melihat keputusan, catatan admin, dan status refund di detail
+8. Traveller melihat keputusan, catatan admin, dan status refund di detail
    booking.
 
 Kalimat presentasi:
 
-> “Refund dihitung saat approval, bukan saat request, dan snapshot-nya
-> disimpan. Jadi kalau kebijakan berubah, keputusan lama tetap konsisten.”
+> “Tier refund dihitung saat approval dan snapshot-nya disimpan, jadi kebijakan
+> yang berubah tidak mengubah keputusan lama. Tapi grace window 24 jam dihitung
+> dari waktu request, supaya traveller yang membatalkan cepat tidak dirugikan
+> oleh review yang lambat. Admin juga tetap bisa menimpa nominal untuk kasus
+> goodwill.”
 
 ### 3.8 Ulasan terverifikasi
 
@@ -357,7 +369,11 @@ dokumen, dan data pribadi **tidak** pernah dimasukkan.
 
 - Antrean permintaan: approve/reject dengan catatan admin.
 - Estimasi refund bertingkat ditampilkan sebelum keputusan.
-- Refund otomatis (jika diaktifkan) atau manual, plus retry jika gagal.
+- **Override nominal refund** tersedia untuk tier 0% (goodwill) atau nominal
+  kesepakatan lain, dikunci setelah refund `processing`/`refunded` dan dicatat
+  di activity log.
+- Refund otomatis (jika diaktifkan) atau manual, plus retry jika gagal. Nominal
+  harus > 0 sebelum ditandai terkirim; referensi bank/Midtrans bisa disimpan.
 
 ### 5.6 Ulasan
 
@@ -530,9 +546,9 @@ Transisi yang bisa dipakai:
 | Kenapa manager tidak bisa scan? | Pemisahan tugas: manager mengelola, gate staff mengeksekusi check-in. |
 | Siapa yang bisa lihat KTP? | Hanya admin/manager dengan izin, lewat endpoint berizin, file di disk privat, retensi 90 hari. |
 | Bagaimana memastikan ulasan asli? | Tiket harus sudah dipakai di gate; satu booking satu ulasan. |
-| Apakah refund otomatis? | Bisa; default manual, `TRAVELO_AUTO_REFUND=true` mengaktifkan job Midtrans dengan idempotency. |
+| Apakah refund otomatis? | Bisa; default manual, `TRAVELO_AUTO_REFUND=true` mengaktifkan job Midtrans dengan idempotency. Pembatalan ≤24 jam setelah bayar selalu 100%, dan admin bisa override nominal. |
 | Apa yang belum selesai? | Reschedule, push production credentials, R8/release device test, reconciliation scheduler, email invoice. |
-| Bukti kualitas? | 366 test / 2.140 assertion, Pint bersih, CI backend + Android, audit dependency bersih. |
+| Bukti kualitas? | 375 test / 2.184 assertion, Pint bersih, CI backend + Android, audit dependency bersih. |
 
 ---
 
@@ -543,8 +559,8 @@ Transisi yang bisa dipakai:
 - **Push notification** belum terkirim nyata di dev karena service account
   Firebase masih placeholder.
 - **Export PDF laporan** berupa HTML siap cetak, bukan file PDF biner.
-- **Refund report** memakai total booking; belum ada kolom nominal refund
-  parsial.
+- **Refund report** sudah memakai nominal `refund_amount` per permintaan pada
+  tanggal `refunded_at`, jadi refund parsial/override terhitung benar.
 - **R8/minify** masih dimatikan; release belum diuji di perangkat nyata.
 - **Belum ada scheduler rekonsiliasi pembayaran** yang mengecek Midtrans secara
   berkala; saat ini mengandalkan webhook + verify dari aplikasi.

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Destination;
+use App\Models\Payment;
 use App\Models\TourPackage;
 use App\Models\User;
 use App\Services\RefundPolicyService;
@@ -69,6 +70,16 @@ class RefundPolicyTest extends TestCase
     private function service(): RefundPolicyService
     {
         return app(RefundPolicyService::class);
+    }
+
+    private function markPaidAt(Booking $booking, \DateTimeInterface $paidAt): void
+    {
+        Payment::create([
+            'booking_id' => $booking->id,
+            'payment_status' => Payment::STATUS_PAID,
+            'amount' => $booking->total_price,
+            'paid_at' => $paidAt,
+        ]);
     }
 
     // ---------- Tier thresholds ----------
@@ -207,6 +218,69 @@ class RefundPolicyTest extends TestCase
         $this->assertTrue($result['eligible']);
         $this->assertSame(100, $result['percentage']);
         $this->assertSame(1500000.0, $result['refund_amount']);
+    }
+
+    // ---------- Grace window ----------
+
+    public function test_cancellation_inside_the_grace_window_gets_a_full_refund(): void
+    {
+        config(['travelo.refund.grace_hours' => 24]);
+
+        // Last-minute trip: one day out, which the tier table pays 0% for.
+        $booking = $this->booking(['booking_date' => now()->addDay()->toDateString()]);
+        $this->markPaidAt($booking, now()->subHour());
+
+        $result = $this->service()->calculate($booking, now(), now());
+
+        $this->assertTrue($result['eligible']);
+        $this->assertTrue($result['grace_applied']);
+        $this->assertSame(100, $result['percentage']);
+        $this->assertSame(2000000.0, $result['refund_amount']);
+        $this->assertSame('full', $result['tier']);
+        $this->assertSame(1, $result['days_before']);
+    }
+
+    public function test_grace_window_expires_after_the_configured_hours(): void
+    {
+        config(['travelo.refund.grace_hours' => 24]);
+
+        $booking = $this->booking(['booking_date' => now()->addDay()->toDateString()]);
+        $this->markPaidAt($booking, now()->subHours(30));
+
+        $result = $this->service()->calculate($booking, now(), now());
+
+        $this->assertFalse($result['grace_applied']);
+        $this->assertSame(0, $result['percentage']);
+        $this->assertSame('none', $result['tier']);
+    }
+
+    public function test_grace_window_uses_the_request_time_not_the_approval_time(): void
+    {
+        config(['travelo.refund.grace_hours' => 24]);
+
+        $booking = $this->booking(['booking_date' => now()->addDay()->toDateString()]);
+        $this->markPaidAt($booking, now()->subHours(80));
+
+        // Requested 10 hours after payment (inside the window) but approved
+        // two days later. Measuring from the approval would wrongly deny it.
+        $result = $this->service()->calculate($booking, now(), now()->subHours(70));
+
+        $this->assertTrue($result['grace_applied']);
+        $this->assertSame(100, $result['percentage']);
+    }
+
+    public function test_grace_window_can_be_disabled(): void
+    {
+        config(['travelo.refund.grace_hours' => 0]);
+
+        $booking = $this->booking(['booking_date' => now()->addDay()->toDateString()]);
+        $this->markPaidAt($booking, now()->subHour());
+
+        $result = $this->service()->calculate($booking, now(), now());
+
+        $this->assertFalse($result['grace_applied']);
+        $this->assertSame(0, $result['percentage']);
+        $this->assertSame(0, $result['grace_hours']);
     }
 
     // ---------- Preview endpoint ----------

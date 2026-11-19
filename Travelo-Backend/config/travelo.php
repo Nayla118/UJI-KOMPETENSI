@@ -76,10 +76,17 @@ return [
             ],
         ],
 
+        // Grace window: a cancellation requested within this many hours of the
+        // payment being confirmed is refunded in full, regardless of the day
+        // tiers above. This protects travellers who book a last-minute trip and
+        // cancel almost immediately, where the tiers alone would pay 0%.
+        // Set to 0 to disable the grace window.
+        'grace_hours' => (int) env('TRAVELO_REFUND_GRACE_HOURS', 24),
+
         // When true, approved cancellations are refunded automatically via
         // Midtrans Refund API (queued job with idempotency key). When false
         // (default), refund stays manual: admin marks it refunded after the
         // money has actually been returned.
-        'auto_refund' => (bool) env('TRAVELO_AUTO_REFUND', true),
+        'auto_refund' => (bool) env('TRAVELO_AUTO_REFUND', false),
     ],
 ];

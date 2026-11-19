@@ -17,6 +17,12 @@ use Carbon\CarbonImmutable;
  *   >= 7 days before trip  -> 100%
  *   3-6 days before trip   -> 50%
  *   <  3 days before trip  -> 0%
+ *
+ * Grace window (config/travelo.php -> refund.grace_hours):
+ *   A cancellation requested within the configured number of hours after the
+ *   payment was confirmed is refunded in full, even when the day tier would
+ *   pay 0%. The window is measured from the request time, not from the admin
+ *   approval time, so a slow review never costs the traveller the refund.
  */
 class RefundPolicyService
 {
@@ -29,6 +35,8 @@ class RefundPolicyService
     /**
      * Calculate the refund for a booking at a given point in time.
      *
+     * @param  \DateTimeInterface|null  $cancellationRequestedAt  When the
+     *                                                            traveller asked to cancel. Defaults to `$at` (now) for previews.
      * @return array{
      *     percentage: int,
      *     refund_amount: float,
@@ -36,11 +44,16 @@ class RefundPolicyService
      *     tier: string,
      *     days_before: int,
      *     eligible: bool,
+     *     grace_applied: bool,
+     *     grace_hours: int,
      *     reason?: string,
      * }
      */
-    public function calculate(Booking $booking, ?\DateTimeInterface $at = null): array
-    {
+    public function calculate(
+        Booking $booking,
+        ?\DateTimeInterface $at = null,
+        ?\DateTimeInterface $cancellationRequestedAt = null
+    ): array {
         $at = $at ?? CarbonImmutable::now(
             (string) config('travelo.ticket.timezone', config('app.timezone'))
         );
@@ -84,6 +97,29 @@ class RefundPolicyService
             false
         );
 
+        // Grace window. Measured from the request time so a late approval does
+        // not silently remove a refund the traveller was entitled to.
+        $graceHours = max(0, (int) config('travelo.refund.grace_hours', 0));
+        $graceApplied = $this->isWithinGraceWindow(
+            $booking,
+            $cancellationRequestedAt ?? $at,
+            $graceHours
+        );
+
+        if ($graceApplied) {
+            return $this->result(
+                100,
+                round((float) $booking->total_price, 2),
+                self::TIER_FULL,
+                'Full refund (cancelled within '.$graceHours.' hours of payment)',
+                $daysBefore,
+                true,
+                null,
+                true,
+                $graceHours
+            );
+        }
+
         $percentage = 0;
         $tier = self::TIER_NONE;
         $tierLabel = 'No refund';
@@ -103,7 +139,32 @@ class RefundPolicyService
 
         return $this->result(
             $percentage, $refundAmount, $tier, $tierLabel,
-            $daysBefore, true
+            $daysBefore, true, null, false, $graceHours
+        );
+    }
+
+    /**
+     * True when the cancellation was requested inside the grace window that
+     * starts at the moment the payment was confirmed.
+     */
+    private function isWithinGraceWindow(
+        Booking $booking,
+        \DateTimeInterface $requestedAt,
+        int $graceHours
+    ): bool {
+        if ($graceHours <= 0) {
+            return false;
+        }
+
+        $booking->loadMissing('payment');
+        $paidAt = $booking->payment?->paid_at;
+
+        if ($paidAt === null) {
+            return false;
+        }
+
+        return CarbonImmutable::instance($requestedAt)->lessThanOrEqualTo(
+            CarbonImmutable::instance($paidAt)->addHours($graceHours)
         );
     }
 
@@ -128,6 +189,7 @@ class RefundPolicyService
         return [
             'timezone' => (string) config('travelo.ticket.timezone', config('app.timezone')),
             'tiers' => $summary,
+            'grace_hours' => (int) config('travelo.refund.grace_hours', 0),
             'auto_refund' => (bool) config('travelo.refund.auto_refund', false),
         ];
     }
@@ -139,7 +201,9 @@ class RefundPolicyService
         string $tierLabel,
         int $daysBefore,
         bool $eligible,
-        ?string $reason = null
+        ?string $reason = null,
+        bool $graceApplied = false,
+        int $graceHours = 0
     ): array {
         return [
             'percentage' => $percentage,
@@ -148,6 +212,8 @@ class RefundPolicyService
             'tier' => $tier,
             'days_before' => $daysBefore,
             'eligible' => $eligible,
+            'grace_applied' => $graceApplied,
+            'grace_hours' => $graceHours,
         ] + ($reason !== null ? ['reason' => $reason] : []);
     }
 }
