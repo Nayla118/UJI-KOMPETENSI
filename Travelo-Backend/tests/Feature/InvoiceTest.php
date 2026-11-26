@@ -40,6 +40,8 @@ class InvoiceTest extends TestCase
 
     private Booking $unpaidBooking;
 
+    private string $visitDate;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -79,10 +81,12 @@ class InvoiceTest extends TestCase
             'max_people' => 10,
         ]);
 
+        $this->visitDate = now()->addDays(10)->toDateString();
+
         $this->paidBooking = Booking::create([
             'user_id' => $this->traveller->id,
             'tour_package_id' => $this->tourPackage->id,
-            'booking_date' => '2026-11-20',
+            'booking_date' => $this->visitDate,
             'people_count' => 2,
             'subtotal_amount' => 2000000,
             'discount_amount' => 150000,
@@ -126,7 +130,7 @@ class InvoiceTest extends TestCase
             ->assertJsonPath('data.customer_name', 'Nayla Aisyah')
             ->assertJsonPath('data.tour_package.title', 'Bromo Sunrise Tour')
             ->assertJsonPath('data.tour_package.destination.name', 'Bromo')
-            ->assertJsonPath('data.visit_date', '2026-11-20')
+            ->assertJsonPath('data.visit_date', $this->visitDate)
             ->assertJsonPath('data.people_count', 2)
             ->assertJsonPath('data.currency', 'IDR')
             ->assertJsonPath('data.payment_method', 'QRIS')

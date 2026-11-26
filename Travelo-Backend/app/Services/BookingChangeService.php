@@ -9,6 +9,7 @@ use App\Models\BookingChangeRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Traveller-initiated cancellation with admin approval.
@@ -386,6 +387,27 @@ class BookingChangeService
                 'refund_note' => $change->refund_note,
             ]
         );
+
+        // The manual path is silent otherwise: the traveller would only notice
+        // the refund by reopening the booking. Reuse the same notification the
+        // automatic path sends, without letting a push failure undo the refund.
+        $booking = $change->booking()->first();
+
+        if ($booking !== null) {
+            try {
+                app(PushNotificationService::class)->notifyRefundResult(
+                    $booking,
+                    (float) $change->refund_amount,
+                    true
+                );
+            } catch (\Throwable $e) {
+                Log::warning('Manual refund push notification failed', [
+                    'change_request_id' => $change->id,
+                    'booking_id' => $booking->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
 
         return [
             'ok' => true,

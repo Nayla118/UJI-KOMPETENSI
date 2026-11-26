@@ -1,5 +1,6 @@
 package com.naylaaisyah.traveloapp.data.models
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,5 +80,16 @@ class BookingChangeEligibilityTest {
 
         assertTrue(cancellation.isCancellation)
         assertTrue(cancellation.isPending)
+    }
+
+    @Test
+    fun `refund status labels explain what the traveller should expect`() {
+        fun label(status: String) = pendingRequest().copy(refundStatus = status).refundStatusLabel()
+
+        assertEquals("Waiting for transfer", label("pending"))
+        assertEquals("Processing", label("processing"))
+        assertEquals("Refund sent", label("refunded"))
+        assertEquals("No refund", label("not_applicable"))
+        assertEquals("Failed", label("failed"))
     }
 }

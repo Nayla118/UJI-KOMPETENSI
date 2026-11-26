@@ -12,6 +12,12 @@ use Illuminate\View\View;
 
 class ChangeRequestController extends Controller
 {
+    /**
+     * A manual refund still pending after this many days is highlighted so it
+     * does not quietly sit forever after the booking was cancelled.
+     */
+    private const REFUND_OVERDUE_DAYS = 3;
+
     public function __construct(protected BookingChangeService $changes) {}
 
     public function index(Request $request): View
@@ -21,6 +27,14 @@ class ChangeRequestController extends Controller
         if (! in_array($status, BookingChangeRequest::STATUSES, true)) {
             $status = BookingChangeRequest::STATUS_PENDING;
         }
+
+        $refundStatus = (string) $request->query('refund_status', '');
+
+        if (! in_array($refundStatus, BookingChangeRequest::REFUND_STATUSES, true)) {
+            $refundStatus = '';
+        }
+
+        $refundOverdue = $request->boolean('refund_overdue');
 
         $query = BookingChangeRequest::query()
             ->with([
@@ -32,6 +46,18 @@ class ChangeRequestController extends Controller
 
         if ($status !== '') {
             $query->where('status', $status);
+        }
+
+        if ($refundStatus !== '') {
+            $query->where('refund_status', $refundStatus);
+        }
+
+        if ($refundOverdue) {
+            $query->where('status', BookingChangeRequest::STATUS_APPROVED)
+                ->where('refund_status', BookingChangeRequest::REFUND_PENDING)
+                ->whereRaw('COALESCE(reviewed_at, updated_at) <= ?', [
+                    now()->subDays(self::REFUND_OVERDUE_DAYS),
+                ]);
         }
 
         $search = trim((string) $request->query('search', ''));
@@ -49,15 +75,44 @@ class ChangeRequestController extends Controller
             });
         }
 
-        $requests = $query->latest('id')->paginate(20)->appends($request->query());
+        // Pending refunds are worked oldest-first so money is returned in the
+        // order the cancellations were approved.
+        if ($refundStatus === BookingChangeRequest::REFUND_PENDING) {
+            $query->orderByRaw('COALESCE(reviewed_at, updated_at) asc');
+        } else {
+            $query->latest('id');
+        }
+
+        $requests = $query->paginate(20)->appends($request->query());
+
+        $approvedRefunds = BookingChangeRequest::query()
+            ->where('status', BookingChangeRequest::STATUS_APPROVED);
 
         $stats = [
             'pending' => BookingChangeRequest::query()->where('status', BookingChangeRequest::STATUS_PENDING)->count(),
             'approved' => BookingChangeRequest::query()->where('status', BookingChangeRequest::STATUS_APPROVED)->count(),
             'rejected' => BookingChangeRequest::query()->where('status', BookingChangeRequest::STATUS_REJECTED)->count(),
+            'refund_pending' => (clone $approvedRefunds)
+                ->where('refund_status', BookingChangeRequest::REFUND_PENDING)
+                ->count(),
+            'refund_pending_amount' => (float) (clone $approvedRefunds)
+                ->where('refund_status', BookingChangeRequest::REFUND_PENDING)
+                ->sum('refund_amount'),
+            'refund_overdue' => (clone $approvedRefunds)
+                ->where('refund_status', BookingChangeRequest::REFUND_PENDING)
+                ->whereRaw('COALESCE(reviewed_at, updated_at) <= ?', [
+                    now()->subDays(self::REFUND_OVERDUE_DAYS),
+                ])
+                ->count(),
         ];
 
-        return view('admin.change-requests.index', compact('requests', 'stats', 'status'));
+        return view('admin.change-requests.index', compact(
+            'requests',
+            'stats',
+            'status',
+            'refundStatus',
+            'refundOverdue'
+        ))->with('refundOverdueDays', self::REFUND_OVERDUE_DAYS);
     }
 
     public function approve(Request $request, BookingChangeRequest $changeRequest): RedirectResponse

@@ -760,11 +760,12 @@ Pilih paket & tanggal
    - manual → `pending`.
 6. Refund otomatis via Midtrans mengirim **`refund_amount`**, bukan `total_price`, sehingga tier parsial (misalnya 50%) tidak berubah menjadi refund penuh. Kunci idempotensi tetap `travelo_refund_{change_request_id}`.
 7. Gagal gateway → `failed` + alasan, bisa di-retry dari panel admin; booking tetap `cancelled`.
-8. Jalur manual tetap tersedia: admin menandai `refunded` setelah dana dikembalikan (`refunded_at` diisi saat itu). Nominal harus > 0 sebelum status boleh menjadi `refunded`; referensi bank/Midtrans opsional disimpan di `refund_reference`.
+8. Jalur manual tetap tersedia: admin menandai `refunded` setelah dana dikembalikan (`refunded_at` diisi saat itu). Nominal harus > 0 sebelum status boleh menjadi `refunded`; referensi bank/Midtrans opsional disimpan di `refund_reference`. Traveller menerima push dan dapat melihat referensi + tanggal refund di detail booking.
 9. Admin dapat **override** `refund_amount` (goodwill untuk tier 0% atau nominal kesepakatan lain) selama status belum `processing`/`refunded`. Nominal dibatasi 0..`total_price`, persentase dihitung ulang, dan perubahan dicatat di `activity_logs` sebagai `Booking refund amount overridden`.
-10. Semua transisi dicatat di `activity_logs` dan dikirim sebagai push notification.
-11. Nominal dan persentase snapshot ditampilkan di daftar/detail pembatalan panel admin & owner, serta pada kartu booking Android (`latest_change_request.refund_percentage` dan `refund_amount`).
-12. Backfill aditif untuk data lama: baris `refunded` yang `refund_amount`-nya masih `NULL` diisi dari `bookings.total_price` dengan persentase 100% (perilaku lama = refund penuh). Tidak ada baris yang dihapus atau ditimpa bila snapshot sudah ada.
+10. Refund `pending` yang sudah lebih dari 3 hari disorot *overdue* di panel admin; kartu ringkasan menampilkan jumlah dan total nominal, dan daftar diurutkan dari yang terlama.
+11. Semua transisi dicatat di `activity_logs` dan dikirim sebagai push notification.
+12. Nominal dan persentase snapshot ditampilkan di daftar/detail pembatalan panel admin & owner, serta pada kartu booking Android (`latest_change_request.refund_percentage` dan `refund_amount`). Setelah refund dikirim, `refund_reference` dan `refunded_at` juga tampil di detail booking Android.
+13. Backfill aditif untuk data lama: baris `refunded` yang `refund_amount`-nya masih `NULL` diisi dari `bookings.total_price` dengan persentase 100% (perilaku lama = refund penuh). Tidak ada baris yang dihapus atau ditimpa bila snapshot sudah ada.
 
 ### 12.4 Ulasan terverifikasi
 
@@ -1028,9 +1029,9 @@ cd Travelo-Backend
 php artisan test
 ```
 
-Hasil verifikasi terakhir (2026-10-26):
+Hasil verifikasi terakhir (2026-11-26):
 
-- **267 test lulus**, **1.634 assertions**.
+- **377 test lulus**, **2.196 assertions**.
 - Cakupan: filter/sort/pagination katalog, availability/kuota, pembatalan, kebijakan refund bertingkat + preview, push notification, pembayaran, batas waktu & auto-expire, lifecycle tiket, identitas pengunjung, ulasan, wishlist, promo/voucher, laporan/analitik, keamanan, OTP, dan profil.
 
 Test penting:
@@ -1055,7 +1056,7 @@ cd Travelo-Android
 
 Hasil verifikasi terakhir:
 
-- `testDebugUnitTest`: **152 test, 0 gagal**.
+- `testDebugUnitTest`: **160 test, 0 gagal**.
 - `lintDebug`: **0 error**, 31 warning (mayoritas warning lama/deprecation).
 - `assembleDebug`: APK berhasil dibuat.
 

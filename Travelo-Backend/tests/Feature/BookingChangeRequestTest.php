@@ -9,9 +9,11 @@ use App\Models\Destination;
 use App\Models\Payment;
 use App\Models\TourPackage;
 use App\Models\User;
+use App\Services\PushNotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -327,6 +329,7 @@ class BookingChangeRequestTest extends TestCase
         $this->actingAs($this->admin)
             ->patch(route('admin.change-requests.refund', $change), [
                 'refund_note' => 'Bank transfer ref 99881',
+                'refund_reference' => 'BCA-99881',
             ])
             ->assertRedirect();
 
@@ -334,10 +337,60 @@ class BookingChangeRequestTest extends TestCase
         $this->assertSame(BookingChangeRequest::REFUND_REFUNDED, $change->refund_status);
         $this->assertNotNull($change->refunded_at);
         $this->assertSame('Bank transfer ref 99881', $change->refund_note);
+        $this->assertSame('BCA-99881', $change->refund_reference);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.change-requests.index', ['status' => 'approved']))
+            ->assertOk()
+            ->assertSee('BCA-99881');
 
         $this->actingAs($this->admin)
             ->patch(route('admin.change-requests.refund', $change), [])
             ->assertSessionHasErrors('change_request');
+    }
+
+    public function test_marking_a_refund_sent_notifies_the_traveller(): void
+    {
+        config(['travelo.refund.auto_refund' => false]);
+
+        $this->submit(['type' => 'cancellation'])->assertStatus(201);
+        $change = BookingChangeRequest::query()->firstOrFail();
+        $this->approve($change)->assertRedirect();
+
+        $this->mock(PushNotificationService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('notifyRefundResult')
+                ->once()
+                ->withArgs(fn ($booking, $amount, $success) => $booking->id === $this->booking->id
+                    && (float) $amount > 0
+                    && $success === true);
+        });
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.change-requests.refund', $change), [
+                'refund_reference' => 'BCA-123',
+            ])
+            ->assertRedirect();
+    }
+
+    public function test_admin_can_filter_refunds_pending_for_too_long(): void
+    {
+        config(['travelo.refund.auto_refund' => false]);
+
+        $this->submit(['type' => 'cancellation'])->assertStatus(201);
+        $change = BookingChangeRequest::query()->firstOrFail();
+        $this->approve($change)->assertRedirect();
+
+        $change->forceFill(['reviewed_at' => now()->subDays(5)])->save();
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.change-requests.index', [
+                'status' => 'approved',
+                'refund_status' => 'pending',
+                'refund_overdue' => 1,
+            ]))
+            ->assertOk()
+            ->assertSee('Booking #'.$this->booking->id)
+            ->assertSee('overdue');
     }
 
     public function test_approval_applies_the_grace_window_for_a_last_minute_booking(): void

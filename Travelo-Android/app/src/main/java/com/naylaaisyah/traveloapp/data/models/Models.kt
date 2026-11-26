@@ -346,10 +346,10 @@ data class BookingChangeRequest(
 
     fun refundStatusLabel(): String {
         return when (refundStatus) {
-            "not_applicable" -> "Not applicable"
-            "pending" -> "Pending"
+            "not_applicable" -> "No refund"
+            "pending" -> "Waiting for transfer"
             "processing" -> "Processing"
-            "refunded" -> "Refunded"
+            "refunded" -> "Refund sent"
             "failed" -> "Failed"
             else -> refundStatus?.capitalize() ?: "Unknown"
         }

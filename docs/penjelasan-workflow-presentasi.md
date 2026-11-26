@@ -281,8 +281,10 @@ Alurnya:
      nominal refund harus > 0 dan referensi bank/Midtrans boleh disimpan;
    - jika `TRAVELO_AUTO_REFUND=true`: job queue memanggil Midtrans Refund API
      dengan idempotency key, dan statusnya `processing` → `refunded`/`failed`.
-8. Traveller melihat keputusan, catatan admin, dan status refund di detail
-   booking.
+8. Traveller menerima push saat refund ditandai terkirim, lalu melihat status,
+   nominal, **referensi**, dan **tanggal refund** di detail booking.
+9. Di panel admin, refund `pending` yang sudah lebih dari 3 hari disorot sebagai
+   *overdue*; kartu ringkasan menampilkan jumlah dan total nominalnya.
 
 Kalimat presentasi:
 
@@ -374,6 +376,10 @@ dokumen, dan data pribadi **tidak** pernah dimasukkan.
   di activity log.
 - Refund otomatis (jika diaktifkan) atau manual, plus retry jika gagal. Nominal
   harus > 0 sebelum ditandai terkirim; referensi bank/Midtrans bisa disimpan.
+- Refund `pending` lebih dari 3 hari disorot *overdue*; ringkasan di atas tabel
+  menampilkan jumlah dan total nominal, dan daftar diurutkan dari yang terlama.
+- Setelah ditandai terkirim, referensi dan tanggal refund tampil di panel admin
+  dan aplikasi; traveller juga menerima push notification.
 
 ### 5.6 Ulasan
 
@@ -548,7 +554,7 @@ Transisi yang bisa dipakai:
 | Bagaimana memastikan ulasan asli? | Tiket harus sudah dipakai di gate; satu booking satu ulasan. |
 | Apakah refund otomatis? | Bisa; default manual, `TRAVELO_AUTO_REFUND=true` mengaktifkan job Midtrans dengan idempotency. Pembatalan ≤24 jam setelah bayar selalu 100%, dan admin bisa override nominal. |
 | Apa yang belum selesai? | Reschedule, push production credentials, R8/release device test, reconciliation scheduler, email invoice. |
-| Bukti kualitas? | 375 test / 2.184 assertion, Pint bersih, CI backend + Android, audit dependency bersih. |
+| Bukti kualitas? | 377 test / 2.196 assertion, Pint bersih, CI backend + Android, audit dependency bersih. |
 
 ---
 

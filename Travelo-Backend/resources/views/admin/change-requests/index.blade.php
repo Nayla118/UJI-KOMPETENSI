@@ -26,7 +26,7 @@
                 </div>
             @endif
 
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <a href="{{ route('admin.change-requests.index', ['status' => 'pending']) }}"
                    class="rounded-2xl border border-amber-200 bg-amber-50 p-5 hover:border-amber-300">
                     <p class="text-xs font-semibold uppercase tracking-wide text-amber-700">Pending</p>
@@ -37,6 +37,23 @@
                     <p class="text-xs font-semibold uppercase tracking-wide text-green-700">Approved</p>
                     <p class="mt-2 text-3xl font-bold text-green-900">{{ $stats['approved'] }}</p>
                 </a>
+                <a href="{{ route('admin.change-requests.index', ['status' => 'approved', 'refund_status' => 'pending']) }}"
+                   class="rounded-2xl border p-5 hover:border-blue-300 {{ $stats['refund_overdue'] > 0 ? 'border-red-200 bg-red-50' : 'border-blue-200 bg-blue-50' }}">
+                    <p class="text-xs font-semibold uppercase tracking-wide {{ $stats['refund_overdue'] > 0 ? 'text-red-700' : 'text-blue-700' }}">
+                        Refund pending
+                    </p>
+                    <p class="mt-2 text-3xl font-bold {{ $stats['refund_overdue'] > 0 ? 'text-red-900' : 'text-blue-900' }}">
+                        {{ $stats['refund_pending'] }}
+                    </p>
+                    <p class="mt-1 text-xs text-slate-600">
+                        IDR {{ number_format($stats['refund_pending_amount'], 0, ',', '.') }}
+                    </p>
+                    @if ($stats['refund_overdue'] > 0)
+                        <p class="mt-2 inline-block rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                            {{ $stats['refund_overdue'] }} waiting &gt; {{ $refundOverdueDays }} days
+                        </p>
+                    @endif
+                </a>
                 <a href="{{ route('admin.change-requests.index', ['status' => 'rejected']) }}"
                    class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-slate-300">
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Rejected</p>
@@ -45,6 +62,12 @@
             </div>
 
             <form method="GET" action="{{ route('admin.change-requests.index') }}" class="rounded-2xl border border-slate-200 bg-white p-5">
+                @if ($refundStatus !== '')
+                    <input type="hidden" name="refund_status" value="{{ $refundStatus }}">
+                @endif
+                @if ($refundOverdue)
+                    <input type="hidden" name="refund_overdue" value="1">
+                @endif
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <label class="block text-sm">
                         <span class="mb-1 block font-medium text-slate-700">Search</span>
@@ -68,6 +91,15 @@
                     </button>
                     <a href="{{ route('admin.change-requests.index') }}" class="text-sm font-medium text-slate-600 hover:text-slate-900">Reset</a>
                 </div>
+                @if ($refundStatus !== '' || $refundOverdue)
+                    <p class="mt-3 text-xs text-slate-500">
+                        Refund filter:
+                        <span class="font-semibold text-slate-700">
+                            {{ $refundOverdue ? 'pending > '.$refundOverdueDays.' days' : ucfirst(str_replace('_', ' ', $refundStatus)) }}
+                        </span>
+                        · <a href="{{ route('admin.change-requests.index', ['status' => $status]) }}" class="font-medium text-primary hover:underline">Clear</a>
+                    </p>
+                @endif
             </form>
 
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -130,6 +162,29 @@
                                             @if ($refundPct !== null)
                                                 <p class="mt-1 text-xs text-slate-500">
                                                     {{ $refundPct }}% · IDR {{ number_format((float) ($refundAmt ?? 0), 0, ',', '.') }}
+                                                </p>
+                                            @endif
+                                            @if ($changeRequest->refund_status === 'pending')
+                                                @php
+                                                    $refundAge = (int) \Carbon\Carbon::parse(
+                                                        $changeRequest->reviewed_at ?? $changeRequest->updated_at
+                                                    )->diffInDays(now());
+                                                @endphp
+                                                <p class="mt-1 text-xs {{ $refundAge >= $refundOverdueDays ? 'font-semibold text-red-600' : 'text-slate-500' }}">
+                                                    Waiting {{ $refundAge }} day{{ $refundAge === 1 ? '' : 's' }}
+                                                    @if ($refundAge >= $refundOverdueDays)
+                                                        · overdue
+                                                    @endif
+                                                </p>
+                                            @endif
+                                            @if ($changeRequest->refund_reference)
+                                                <p class="mt-1 break-all text-xs text-slate-500">
+                                                    Ref: {{ $changeRequest->refund_reference }}
+                                                </p>
+                                            @endif
+                                            @if ($changeRequest->refunded_at)
+                                                <p class="mt-1 text-xs text-slate-500">
+                                                    Sent {{ $changeRequest->refunded_at->format('d M Y H:i') }}
                                                 </p>
                                             @endif
                                             @if ($changeRequest->refund_status === 'failed' && $changeRequest->refund_failure_reason)

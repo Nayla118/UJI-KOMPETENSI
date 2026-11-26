@@ -281,6 +281,44 @@ private fun BookingDetailContent(
                                 emphasize = true
                             )
                         }
+                        request.refundedAt
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { sentAt ->
+                                DetailRow(
+                                    label = "Refund sent",
+                                    value = formatDisplayDate(sentAt)
+                                )
+                            }
+                        request.refundReference
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { reference ->
+                                Spacer(Modifier.height(TraveloSpacing.xs))
+                                Text(
+                                    text = "Refund reference",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = PlumMuted
+                                )
+                                Text(
+                                    text = reference,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = PlumInk
+                                )
+                            }
+                        if (request.refundStatus == "pending" || request.refundStatus == "processing") {
+                            Spacer(Modifier.height(TraveloSpacing.xs))
+                            Text(
+                                text = "Refunds go back to your original payment method. Bank transfers can take 1–7 business days after the refund is sent.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PlumMuted
+                            )
+                        } else if (request.refundStatus == "refunded") {
+                            Spacer(Modifier.height(TraveloSpacing.xs))
+                            Text(
+                                text = "If the money has not arrived after 7 business days, contact support with the reference above.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PlumMuted
+                            )
+                        }
                         request.refundFailureReason
                             ?.takeIf { it.isNotBlank() }
                             ?.let { reason ->
