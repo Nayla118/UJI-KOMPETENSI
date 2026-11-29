@@ -108,6 +108,20 @@
                 </a>
             @endif
 
+            @if ($portalUser?->hasPermission('scanner.history.all'))
+                <a href="{{ route('admin.scanner.history') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.scanner.history') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
+                    <span class="material-symbols-outlined">fact_check</span>
+                    <span class="font-medium text-sm">Scan history</span>
+                </a>
+            @endif
+
+            @if ($portalUser?->hasPermission('visitor_documents.view'))
+                <a href="{{ route('admin.visitors.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.visitors.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
+                    <span class="material-symbols-outlined">folder_shared</span>
+                    <span class="font-medium text-sm">Visitor documents</span>
+                </a>
+            @endif
+
             @if ($portalUser?->hasPermission('staff.manage'))
                 <a href="{{ route('admin.staff.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.staff.*') ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-blush' }} rounded-xl transition-colors duration-200">
                     <span class="material-symbols-outlined">badge</span>

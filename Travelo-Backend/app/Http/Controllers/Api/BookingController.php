@@ -196,6 +196,7 @@ class BookingController extends Controller
             'type' => $request->type,
             'status' => $request->status,
             'original_booking_date' => $request->original_booking_date?->toDateString(),
+            'requested_date' => $request->requested_date?->toDateString(),
             'reason' => $request->reason,
             'admin_note' => $request->admin_note,
             'refund_status' => $request->refund_status,

@@ -997,6 +997,22 @@ class MidtransService
                     'error' => $e->getMessage(),
                 ]);
             }
+
+            // Receipt email, queued. Sent only on the transition to paid, so a
+            // replayed webhook never mails the traveller twice. A late payment
+            // that could not be revived is handled separately above.
+            if ($paymentStatus === 'paid' && $bookingStatus === 'confirmed') {
+                try {
+                    app(TravelerMailer::class)->bookingPaid(
+                        $booking->fresh(['user', 'tourPackage.destination', 'payment', 'visitors'])
+                    );
+                } catch (\Throwable $e) {
+                    Log::warning('Booking receipt email failed', [
+                        'booking_id' => $booking->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
         }
 
         return [

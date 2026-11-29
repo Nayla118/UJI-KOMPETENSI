@@ -6,15 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A traveller-initiated cancellation request. Nothing changes on the booking
- * until an admin approves the request.
+ * A traveller-initiated change request (cancellation or reschedule). Nothing
+ * changes on the booking until an admin approves the request.
  *
- * The table still carries a nullable `requested_date` column from the earlier
- * reschedule design; it is no longer written or read.
+ * `original_booking_date` always holds the visit date at request time;
+ * `requested_date` holds the target date and is only filled for reschedules.
  */
 class BookingChangeRequest extends Model
 {
     public const TYPE_CANCELLATION = 'cancellation';
+
+    public const TYPE_RESCHEDULE = 'reschedule';
 
     public const STATUS_PENDING = 'pending';
 
@@ -44,6 +46,7 @@ class BookingChangeRequest extends Model
 
     public const TYPES = [
         self::TYPE_CANCELLATION,
+        self::TYPE_RESCHEDULE,
     ];
 
     public const STATUSES = [
@@ -59,6 +62,7 @@ class BookingChangeRequest extends Model
         'type',
         'status',
         'original_booking_date',
+        'requested_date',
         'reason',
         'admin_note',
         'reviewed_by',
@@ -74,6 +78,7 @@ class BookingChangeRequest extends Model
 
     protected $casts = [
         'original_booking_date' => 'date',
+        'requested_date' => 'date',
         'reviewed_at' => 'datetime',
         'refunded_at' => 'datetime',
         'refund_percentage' => 'integer',
@@ -98,6 +103,11 @@ class BookingChangeRequest extends Model
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isReschedule(): bool
+    {
+        return $this->type === self::TYPE_RESCHEDULE;
     }
 
     public function refundStatusLabel(): string
@@ -126,6 +136,7 @@ class BookingChangeRequest extends Model
     {
         return match ($this->type) {
             self::TYPE_CANCELLATION => 'Cancellation',
+            self::TYPE_RESCHEDULE => 'Reschedule',
             default => ucfirst((string) $this->type),
         };
     }

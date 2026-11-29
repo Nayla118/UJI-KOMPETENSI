@@ -97,6 +97,14 @@ class Booking extends Model
     }
 
     /**
+     * Gate staff account that redeemed this ticket, if any.
+     */
+    public function scannedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ticket_used_by');
+    }
+
+    /**
      * The promo code used for this booking, if any. The redemption row keeps
      * the discount snapshot even after the promo is edited or deleted.
      */

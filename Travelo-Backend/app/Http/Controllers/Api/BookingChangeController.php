@@ -7,6 +7,7 @@ use App\Models\BookingChangeRequest;
 use App\Services\BookingChangeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class BookingChangeController extends Controller
 {
@@ -34,13 +35,18 @@ class BookingChangeController extends Controller
     }
 
     /**
-     * Submit a cancellation request for admin approval.
+     * Submit a cancellation or reschedule request for admin approval.
      */
     public function store(Request $request, int $bookingId): JsonResponse
     {
         $validator = validator($request->all(), [
-            'type' => ['nullable', 'in:cancellation'],
+            'type' => ['nullable', Rule::in(BookingChangeRequest::TYPES)],
             'reason' => ['nullable', 'string', 'max:1000'],
+            'requested_date' => [
+                'nullable',
+                'date_format:Y-m-d',
+                Rule::requiredIf(fn () => $request->input('type') === BookingChangeRequest::TYPE_RESCHEDULE),
+            ],
         ]);
 
         if ($validator->fails()) {
@@ -61,7 +67,9 @@ class BookingChangeController extends Controller
         $result = $this->changes->request(
             $booking,
             $request->user(),
-            $validated['reason'] ?? null
+            $validated['reason'] ?? null,
+            $validated['type'] ?? BookingChangeRequest::TYPE_CANCELLATION,
+            $validated['requested_date'] ?? null
         );
 
         if (! $result['ok']) {
@@ -92,6 +100,7 @@ class BookingChangeController extends Controller
             'type' => $change->type,
             'status' => $change->status,
             'original_booking_date' => $change->original_booking_date?->toDateString(),
+            'requested_date' => $change->requested_date?->toDateString(),
             'reason' => $change->reason,
             'admin_note' => $change->admin_note,
             'refund_status' => $change->refund_status,

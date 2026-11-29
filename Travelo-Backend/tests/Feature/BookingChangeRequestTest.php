@@ -20,7 +20,7 @@ use Tests\TestCase;
  * Cancellation is a request, not an immediate change.
  *
  * Only an admin approval mutates the booking, every transition is audited,
- * and refunds stay manual. Reschedule is intentionally not supported.
+ * and refunds stay manual. Date changes live in RescheduleRequestTest.
  */
 class BookingChangeRequestTest extends TestCase
 {
@@ -135,12 +135,13 @@ class BookingChangeRequestTest extends TestCase
         ]);
     }
 
-    public function test_reschedule_is_no_longer_accepted(): void
+    public function test_unknown_change_types_are_rejected(): void
     {
         $this->submit([
-            'type' => 'reschedule',
-            'requested_date' => $this->date(20),
-        ])->assertStatus(422);
+            'type' => 'upgrade',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('type');
 
         $this->assertDatabaseCount('booking_change_requests', 0);
         $this->assertSame($this->date(10), $this->booking->fresh()->booking_date->toDateString());

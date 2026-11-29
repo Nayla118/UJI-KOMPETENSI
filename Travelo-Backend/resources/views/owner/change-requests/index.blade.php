@@ -28,7 +28,7 @@
     @if($requests->isEmpty())
         <div class="text-center py-12">
             <span class="material-symbols-outlined text-4xl text-slate-300 mb-3">pending_actions</span>
-            <p class="text-lg text-slate-500">Tidak ada pengajuan pembatalan.</p>
+            <p class="text-lg text-slate-500">Tidak ada pengajuan pembatalan atau perubahan tanggal.</p>
         </div>
     @else
         <div class="overflow-x-auto">
@@ -48,10 +48,14 @@
                         <tr>
                             <td class="px-4 py-3 text-ink font-medium">{{ optional($req->booking->user)->name ?? 'Traveller' }}</td>
                             <td class="px-4 py-3 text-slate-600">{{ optional($req->booking->tourPackage->destination)->name ?? '-' }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ optional($req->booking->booking_date)->format('d M Y') ?? '-' }}</td>
+                            <td class="px-4 py-3 text-slate-600">{{ optional($req->booking->booking_date)->format('d M Y') ?? '-' }}
+                                @if($req->isReschedule())
+                                    <p class="mt-1 text-xs text-blue-700">→ {{ optional($req->requested_date)->format('d M Y') ?? '-' }}</p>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-slate-600">
                                 {{ $req->reason ?? '-' }}
-                                @if($req->status === 'approved')
+                                @if($req->status === 'approved' && ! $req->isReschedule())
                                     <p class="mt-2 text-xs uppercase tracking-wide text-slate-400">Refund</p>
                                     <p class="text-xs font-semibold
                                         @if($req->refund_status === 'refunded') text-green-700

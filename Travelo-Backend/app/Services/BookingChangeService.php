@@ -6,6 +6,7 @@ use App\Jobs\ProcessAutoRefund;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\BookingChangeRequest;
+use App\Models\TourPackage;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -27,15 +28,28 @@ class BookingChangeService
 {
     public function __construct(
         protected RefundPolicyService $refundPolicy,
+        protected AvailabilityService $availability,
     ) {}
 
     /**
+     * Submit a cancellation or reschedule request. A request never mutates the
+     * booking; only an admin approval does.
+     *
      * @return array{ok: bool, message: string, code?: string, request?: BookingChangeRequest}
      */
-    public function request(Booking $booking, User $user, ?string $reason = null): array
-    {
+    public function request(
+        Booking $booking,
+        User $user,
+        ?string $reason = null,
+        string $type = BookingChangeRequest::TYPE_CANCELLATION,
+        ?string $requestedDate = null
+    ): array {
+        if (! in_array($type, BookingChangeRequest::TYPES, true)) {
+            return $this->fail('This change type is not supported.', 'invalid_type');
+        }
+
         if ((int) $booking->user_id !== (int) $user->id) {
-            return $this->fail('You can only cancel your own booking.', 'forbidden');
+            return $this->fail('You can only change your own booking.', 'forbidden');
         }
 
         if (in_array($booking->booking_status, ['cancelled', 'completed'], true)) {
@@ -44,22 +58,22 @@ class BookingChangeService
 
         if ($booking->payment_status !== 'paid' || $booking->booking_status !== 'confirmed') {
             return $this->fail(
-                'Cancellation is available after your payment is confirmed.',
+                'Changes are available after your payment is confirmed.',
                 'not_paid'
             );
         }
 
         // Report a past visit before the derived ticket status, because an
         // elapsed visit date also makes the ticket "expired".
-        $today = CarbonImmutable::now((string) config('travelo.ticket.timezone', config('app.timezone')))
-            ->startOfDay();
+        $timezone = (string) config('travelo.ticket.timezone', config('app.timezone'));
+        $today = CarbonImmutable::now($timezone)->startOfDay();
 
         if ($booking->booking_date !== null && $booking->booking_date->lt($today)) {
             return $this->fail('This visit date has already passed.', 'past_visit');
         }
 
         if ($booking->ticket_usage_status !== Booking::TICKET_UNUSED) {
-            return $this->fail('A used or expired ticket cannot be cancelled.', 'ticket_finished');
+            return $this->fail('A used or expired ticket can no longer be changed.', 'ticket_finished');
         }
 
         if ($booking->changeRequests()
@@ -68,17 +82,32 @@ class BookingChangeService
             return $this->fail('You already have a pending request for this booking.', 'pending_exists');
         }
 
+        $targetDate = null;
+
+        if ($type === BookingChangeRequest::TYPE_RESCHEDULE) {
+            $reschedule = $this->rescheduleTarget($booking, $requestedDate, $today, $timezone);
+
+            if (! $reschedule['ok']) {
+                return $this->fail($reschedule['message'], $reschedule['code']);
+            }
+
+            $targetDate = $reschedule['date'];
+        }
+
+        $isReschedule = $type === BookingChangeRequest::TYPE_RESCHEDULE;
+
         $request = BookingChangeRequest::create([
             'booking_id' => $booking->id,
             'user_id' => $user->id,
-            'type' => BookingChangeRequest::TYPE_CANCELLATION,
+            'type' => $type,
             'status' => BookingChangeRequest::STATUS_PENDING,
             'original_booking_date' => $booking->booking_date?->toDateString(),
+            'requested_date' => $targetDate?->toDateString(),
             'reason' => $this->cleanText($reason),
         ]);
 
         ActivityLog::log(
-            'Booking cancellation requested',
+            $isReschedule ? 'Booking reschedule requested' : 'Booking cancellation requested',
             Booking::class,
             $booking->id,
             User::class,
@@ -87,14 +116,95 @@ class BookingChangeService
                 'change_request_id' => $request->id,
                 'type' => $request->type,
                 'original_booking_date' => $request->original_booking_date?->toDateString(),
+                'requested_date' => $request->requested_date?->toDateString(),
             ]
         );
 
         return [
             'ok' => true,
-            'message' => 'Cancellation request submitted. Our team will review it shortly.',
+            'message' => $isReschedule
+                ? 'Date change request submitted. Our team will review it shortly.'
+                : 'Cancellation request submitted. Our team will review it shortly.',
             'request' => $request->fresh(),
         ];
+    }
+
+    /**
+     * Validate the target date of a reschedule request against the configured
+     * window and the seat count left on that date.
+     *
+     * @return array{ok: bool, message: string, code: string, date?: CarbonImmutable}
+     */
+    private function rescheduleTarget(
+        Booking $booking,
+        ?string $requestedDate,
+        CarbonImmutable $today,
+        string $timezone
+    ): array {
+        $requestedDate = trim((string) $requestedDate);
+
+        if ($requestedDate === '') {
+            return $this->invalidTarget('Choose the new visit date.', 'missing_date');
+        }
+
+        try {
+            $target = CarbonImmutable::parse($requestedDate, $timezone)->startOfDay();
+        } catch (\Throwable) {
+            return $this->invalidTarget('The new visit date is not a valid date.', 'invalid_date');
+        }
+
+        if ($booking->booking_date !== null && $target->equalTo($booking->booking_date)) {
+            return $this->invalidTarget(
+                'The new date is the same as the current visit date.',
+                'same_date'
+            );
+        }
+
+        $minDays = max(0, (int) config('travelo.reschedule.min_days_before', 2));
+        $maxDays = max(1, (int) config('travelo.reschedule.max_days_ahead', 365));
+
+        if ($target->lt($today->addDays($minDays))) {
+            return $this->invalidTarget(
+                'A date change must be made at least '.$minDays.' day(s) before the new visit date.',
+                'too_soon'
+            );
+        }
+
+        if ($target->gt($today->addDays($maxDays))) {
+            return $this->invalidTarget(
+                'The new visit date is more than '.$maxDays.' day(s) ahead.',
+                'too_far'
+            );
+        }
+
+        $package = $booking->tourPackage;
+
+        if ($package === null) {
+            return $this->invalidTarget('The tour package no longer exists.', 'missing_package');
+        }
+
+        $availability = $this->availability->forDate(
+            $package,
+            $target,
+            max(1, (int) $booking->people_count)
+        );
+
+        if (! $availability['available']) {
+            return $this->invalidTarget(
+                $availability['message'].' Please choose another date.',
+                (string) $availability['reason']
+            );
+        }
+
+        return ['ok' => true, 'message' => '', 'code' => '', 'date' => $target];
+    }
+
+    /**
+     * @return array{ok: false, message: string, code: string}
+     */
+    private function invalidTarget(string $message, string $code): array
+    {
+        return ['ok' => false, 'message' => $message, 'code' => $code];
     }
 
     /**
@@ -124,6 +234,10 @@ class BookingChangeService
             if ($booking->ticket_usage_status !== Booking::TICKET_UNUSED
                 || in_array($booking->booking_status, ['cancelled', 'completed'], true)) {
                 return $this->fail('This booking can no longer be changed.', 'not_changeable');
+            }
+
+            if ($locked->isReschedule()) {
+                return $this->approveReschedule($locked, $booking, $admin, $adminNote);
             }
 
             $booking->update([
@@ -193,6 +307,12 @@ class BookingChangeService
                 BookingChangeRequest::STATUS_APPROVED
             );
 
+            if ($result['request']->isReschedule()) {
+                // The old ticket is already invalid at this point, so the email
+                // must be sent for the same approval that moved the date.
+                app(TravelerMailer::class)->rescheduleApproved($result['request']);
+            }
+
             if (! empty($result['auto_refund'])) {
                 ProcessAutoRefund::dispatch($result['request'])->onQueue('refunds');
             }
@@ -223,7 +343,9 @@ class BookingChangeService
             $locked->save();
 
             ActivityLog::log(
-                'Booking cancellation rejected',
+                $locked->isReschedule()
+                    ? 'Booking reschedule rejected'
+                    : 'Booking cancellation rejected',
                 Booking::class,
                 $locked->booking_id,
                 User::class,
@@ -407,12 +529,121 @@ class BookingChangeService
                     'error' => $e->getMessage(),
                 ]);
             }
+
+            app(TravelerMailer::class)->refundCompleted(
+                $booking,
+                (float) $change->refund_amount,
+                $change->refund_reference,
+                $change->refunded_at
+            );
         }
 
         return [
             'ok' => true,
             'message' => 'Refund marked as refunded.',
             'request' => $change->fresh(),
+        ];
+    }
+
+    /**
+     * Apply an approved date change.
+     *
+     * Runs inside the caller's transaction, with the change request and the
+     * booking already locked. The package row is locked too so a simultaneous
+     * booking cannot take the last seat between the check and the update.
+     *
+     * The ticket version is bumped: every QR or backup code issued for the old
+     * date stops working, and the app re-issues a token for the new date the
+     * next time the ticket is opened.
+     *
+     * @return array{ok: bool, message: string, code?: string, request?: BookingChangeRequest}
+     */
+    private function approveReschedule(
+        BookingChangeRequest $locked,
+        Booking $booking,
+        User $admin,
+        ?string $adminNote
+    ): array {
+        $target = $locked->requested_date;
+
+        if ($target === null) {
+            return $this->fail('This request has no target date.', 'missing_date');
+        }
+
+        if ($booking->payment_status !== 'paid' || $booking->booking_status !== 'confirmed') {
+            return $this->fail(
+                'Only a paid, confirmed booking can be moved to another date.',
+                'not_changeable'
+            );
+        }
+
+        $today = CarbonImmutable::now((string) config('travelo.ticket.timezone', config('app.timezone')))
+            ->startOfDay();
+
+        if ($target->lt($today)) {
+            return $this->fail('The requested visit date has already passed.', 'past_visit');
+        }
+
+        $package = TourPackage::query()
+            ->whereKey($booking->tour_package_id)
+            ->lockForUpdate()
+            ->first();
+
+        if ($package === null) {
+            return $this->fail('The tour package no longer exists.', 'missing_package');
+        }
+
+        $availability = $this->availability->forDate(
+            $package,
+            $target,
+            max(1, (int) $booking->people_count)
+        );
+
+        if (! $availability['available']) {
+            return $this->fail(
+                $availability['message'].' The date change cannot be approved until seats are free.',
+                (string) $availability['reason']
+            );
+        }
+
+        $previousDate = $booking->booking_date?->toDateString();
+
+        $booking->forceFill([
+            'booking_date' => $target->toDateString(),
+            'ticket_version' => max(1, (int) $booking->ticket_version) + 1,
+        ])->save();
+
+        // A date change never moves money, so the refund snapshot stays empty
+        // and the refund actions in the admin panel stay hidden.
+        $locked->refund_status = BookingChangeRequest::REFUND_NOT_APPLICABLE;
+        $locked->refund_percentage = null;
+        $locked->refund_amount = null;
+
+        ActivityLog::log(
+            'Booking rescheduled by approved request',
+            Booking::class,
+            $booking->id,
+            User::class,
+            $admin->id,
+            [
+                'change_request_id' => $locked->id,
+                'from_date' => $previousDate,
+                'to_date' => $target->toDateString(),
+                'ticket_version' => (int) $booking->ticket_version,
+            ]
+        );
+
+        $locked->status = BookingChangeRequest::STATUS_APPROVED;
+        $locked->reviewed_by = $admin->id;
+        $locked->reviewed_at = now();
+        $locked->admin_note = $this->cleanText($adminNote);
+        $locked->save();
+
+        return [
+            'ok' => true,
+            'message' => 'Date change approved. The trip now starts on '
+                .$target->format('d M Y').' and the previous ticket is no longer valid.',
+            'request' => $locked->fresh(['booking.tourPackage', 'user']),
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\BookingChangeRequest;
 use App\Services\MidtransService;
 use App\Services\PushNotificationService;
+use App\Services\TravelerMailer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -166,6 +167,17 @@ class ProcessAutoRefund implements ShouldQueue
                 'change_request_id' => $change->id,
                 'error' => $e->getMessage(),
             ]);
+        }
+
+        if ($success) {
+            // The automatic path bypasses the admin "mark as refunded" action,
+            // so the receipt email is sent here instead.
+            app(TravelerMailer::class)->refundCompleted(
+                $booking,
+                (float) ($change->refund_amount ?? 0),
+                $change->refund_reference,
+                $change->refunded_at
+            );
         }
     }
 }

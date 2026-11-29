@@ -89,4 +89,39 @@ return [
         // money has actually been returned.
         'auto_refund' => (bool) env('TRAVELO_AUTO_REFUND', false),
     ],
+
+    'reschedule' => [
+        // A date change is free (no refund, no fee) but still needs admin
+        // approval, because the new date must have free seats. These windows
+        // are counted from the request date in TRAVELO_TICKET_TIMEZONE so a
+        // traveller cannot move a trip to "tomorrow" after the gate crews have
+        // planned their day.
+        'min_days_before' => (int) env('TRAVELO_RESCHEDULE_MIN_DAYS', 2),
+
+        // Rejects typos and unlimited far-future holds; the calendar is only
+        // published this far ahead.
+        'max_days_ahead' => (int) env('TRAVELO_RESCHEDULE_MAX_DAYS', 365),
+    ],
+
+    'email' => [
+        // Traveller-facing transactional email: payment receipt, date change,
+        // and refund confirmation. Queue-backed, so the payment webhook never
+        // waits on an SMTP provider. Set false to silence all of them without
+        // touching the mail driver.
+        'notifications' => (bool) env('TRAVELO_EMAIL_NOTIFICATIONS', true),
+    ],
+
+    'legal' => [
+        // Public pages: /terms and /privacy. Fill the business identity before
+        // production — the pages fall back to the app name and the mail from
+        // address when these are empty.
+        'entity' => env('TRAVELO_LEGAL_ENTITY', ''),
+        'email' => env('TRAVELO_LEGAL_EMAIL', ''),
+        'address' => env('TRAVELO_LEGAL_ADDRESS', ''),
+
+        // Effective date and version shown on the terms page. The privacy page
+        // shows the same version stored with the traveller's consent.
+        'terms_version' => env('TRAVELO_TERMS_VERSION', '2026-11-10'),
+        'updated_at' => env('TRAVELO_LEGAL_UPDATED_AT', '2026-11-10'),
+    ],
 ];

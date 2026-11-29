@@ -150,7 +150,14 @@
                                     <td class="px-5 py-4">
                                         <p class="text-xs uppercase tracking-wide text-slate-400">Visit date</p>
                                         <p class="font-medium text-slate-800">{{ $changeRequest->original_booking_date?->format('d M Y') }}</p>
-                                        @if ($changeRequest->status === 'approved')
+                                        @if ($changeRequest->isReschedule())
+                                            <p class="mt-2 text-xs uppercase tracking-wide text-slate-400">New date</p>
+                                            <p class="font-semibold text-blue-800">{{ $changeRequest->requested_date?->format('d M Y') ?? 'Not set' }}</p>
+                                            @if ($changeRequest->status === 'approved')
+                                                <p class="mt-2 text-xs text-green-700">Ticket re-issued for the new date.</p>
+                                            @endif
+                                        @endif
+                                        @if ($changeRequest->status === 'approved' && ! $changeRequest->isReschedule())
                                             <p class="mt-2 text-xs uppercase tracking-wide text-slate-400">Refund</p>
                                             @php
                                                 $refundPct = $changeRequest->refund_percentage ?? null;
@@ -209,7 +216,7 @@
                                                           placeholder="Optional note for the traveller"
                                                           class="w-full rounded-lg border-slate-300 text-xs focus:border-primary focus:ring-primary"></textarea>
                                                 <button type="submit" class="w-full rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700">
-                                                    Approve cancellation
+                                                    {{ $changeRequest->isReschedule() ? 'Approve new date' : 'Approve cancellation' }}
                                                 </button>
                                             </form>
                                             <form method="POST" action="{{ route('admin.change-requests.reject', $changeRequest) }}" class="mt-2 space-y-2">
@@ -222,7 +229,7 @@
                                                     Reject request
                                                 </button>
                                             </form>
-                                        @elseif ($changeRequest->status === 'approved' && $changeRequest->refund_status !== 'refunded')
+                                        @elseif ($changeRequest->status === 'approved' && ! $changeRequest->isReschedule() && $changeRequest->refund_status !== 'refunded')
                                             @if (! in_array($changeRequest->refund_status, ['processing'], true))
                                                 <form method="POST" action="{{ route('admin.change-requests.refund-override', $changeRequest) }}" class="mb-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
                                                     @csrf

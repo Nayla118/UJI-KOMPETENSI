@@ -81,7 +81,12 @@
             </form>
         </div>
 
-        <p class="text-center text-xs text-slate-500 mt-8">&copy; {{ date('Y') }} Travelo. All rights reserved.</p>
+        <p class="text-center text-xs text-slate-500 mt-8">
+            <a href="{{ route('legal.terms') }}" class="font-medium text-primary hover:underline">Terms</a>
+            <span class="mx-1">·</span>
+            <a href="{{ route('legal.privacy') }}" class="font-medium text-primary hover:underline">Privacy</a>
+        </p>
+        <p class="text-center text-xs text-slate-400 mt-1">&copy; {{ date('Y') }} Travelo. All rights reserved.</p>
     </div>
 </body>
 </html>

@@ -297,19 +297,28 @@ class PushNotificationService
         $request->loadMissing(['booking.tourPackage']);
         $booking = $request->booking;
         $trip = $booking ? $this->tripName($booking) : 'your booking';
+        $isReschedule = $request->isReschedule();
+        $newDate = $request->requested_date?->format('d M Y');
+        $subject = $isReschedule ? 'date change' : 'cancellation';
 
         [$title, $body] = match ($outcome) {
-            BookingChangeRequest::STATUS_APPROVED => [
-                'Cancellation approved',
-                'Your cancellation for '.$trip.' was approved. Our team will process the refund manually.',
-            ],
+            BookingChangeRequest::STATUS_APPROVED => $isReschedule
+                ? [
+                    'Date change approved',
+                    'Your '.$trip.' now starts on '.($newDate ?? 'the new date')
+                        .'. Open the app to download the new ticket.',
+                ]
+                : [
+                    'Cancellation approved',
+                    'Your cancellation for '.$trip.' was approved. Our team will process the refund manually.',
+                ],
             BookingChangeRequest::STATUS_REJECTED => [
-                'Cancellation request rejected',
-                'Your cancellation request for '.$trip.' was rejected. Open the app to read the note.',
+                $isReschedule ? 'Date change rejected' : 'Cancellation request rejected',
+                'Your '.$subject.' request for '.$trip.' was rejected. Open the app to read the note.',
             ],
             default => [
-                'Cancellation request update',
-                'Your cancellation request for '.$trip.' is now '.$request->status.'.',
+                ucfirst($subject).' request update',
+                'Your '.$subject.' request for '.$trip.' is now '.$request->status.'.',
             ],
         };
 

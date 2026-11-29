@@ -18,6 +18,8 @@ use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\TourPackageController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VisitorDocumentController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Staff\StaffScannerController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +27,16 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return redirect('/admin');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Public legal pages (no login required)
+|--------------------------------------------------------------------------
+| Linked from the Android sign-up consent, the admin login footer, and every
+| transactional email. `?lang=id|en` switches the language for the visit.
+*/
+Route::get('/terms', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('/privacy', [LegalController::class, 'privacy'])->name('legal.privacy');
 
 /*
 |--------------------------------------------------------------------------
@@ -281,9 +293,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
         ->name('tickets.reissue')->middleware('permission:tickets.reissue');
 
     Route::middleware('permission:visitor_documents.view')->group(function () {
+        Route::get('/visitors', [VisitorDocumentController::class, 'index'])->name('visitors.index');
         Route::patch('/visitors/{visitor}/document-review', [TicketController::class, 'reviewDocument'])->name('visitors.document-review');
         Route::get('/visitors/{visitor}/document', [TicketController::class, 'downloadDocument'])->name('visitors.document');
     });
+
+    // Global redemption log. Gate staff have their own scoped history at
+    // /staff/scanner/history; this page answers "who scanned what, and when"
+    // for the whole portal.
+    Route::get('/scanner/history', [TicketController::class, 'history'])
+        ->middleware('permission:scanner.history.all')
+        ->name('scanner.history');
 });
 
 /*

@@ -21,3 +21,9 @@ Schedule::command('travelo:send-trip-reminders')->dailyAt('09:00');
 Schedule::command('travelo:expire-unpaid-bookings')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Ask the gateway about refunds stuck in processing/failed (job killed after
+// the gateway accepted the refund, or a lookup that timed out).
+Schedule::command('travelo:reconcile-refunds')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping();

@@ -10,6 +10,7 @@ use App\Models\Destination;
 use App\Models\User;
 use App\Services\TicketService;
 use App\Services\VisitorIdentityService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -158,6 +159,79 @@ class TicketController extends Controller
                 'ticket_token' => $result['token'],
             ],
         ]);
+    }
+
+    /**
+     * Global redemption log for the portal: every ticket scanned at a gate,
+     * with the operator and destination. Gate staff see only their own scans
+     * at /staff/scanner/history; this page is for supervisors.
+     */
+    public function history(Request $request): View
+    {
+        $user = $request->user();
+
+        abort_unless($user instanceof User && $user->hasPermission('scanner.history.all'), 403);
+
+        $from = $this->parseDate($request->query('from'))?->startOfDay();
+        $to = $this->parseDate($request->query('to'))?->endOfDay();
+        $search = trim((string) $request->query('search', ''));
+
+        $query = Booking::query()
+            ->whereNotNull('ticket_used_at')
+            ->with([
+                'user:id,name,email',
+                'scannedBy:id,name,email',
+                'tourPackage.destination',
+            ])
+            ->orderByDesc('ticket_used_at');
+
+        if ($from !== null) {
+            $query->where('ticket_used_at', '>=', $from);
+        }
+
+        if ($to !== null) {
+            $query->where('ticket_used_at', '<=', $to);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($sub) use ($search) {
+                $sub->whereHas('user', fn ($bookingUser) => $bookingUser
+                    ->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%"))
+                    ->orWhereHas('scannedBy', fn ($staff) => $staff
+                        ->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('tourPackage.destination', fn ($destination) => $destination
+                        ->where('name', 'like', "%{$search}%"));
+
+                if (ctype_digit($search)) {
+                    $sub->orWhere('id', (int) $search)
+                        ->orWhere('ticket_used_by', (int) $search);
+                }
+            });
+        }
+
+        $bookings = $query->paginate(25)->appends($request->query());
+
+        $stats = [
+            'today' => Booking::query()->whereDate('ticket_used_at', now()->toDateString())->count(),
+            'week' => Booking::query()->where('ticket_used_at', '>=', now()->subDays(7))->count(),
+            'total' => Booking::query()->whereNotNull('ticket_used_at')->count(),
+        ];
+
+        return view('admin.scanner-history', compact('bookings', 'stats', 'search', 'from', 'to'));
+    }
+
+    private function parseDate(mixed $value): ?CarbonImmutable
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return CarbonImmutable::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
