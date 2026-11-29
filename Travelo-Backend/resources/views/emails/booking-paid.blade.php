@@ -23,6 +23,18 @@
                     @if ($visitDate)
                         @include('emails.partials.row', ['label' => __('travelo.emails.fields.visit_date'), 'value' => $visitDate])
                     @endif
+                    @if ($visitTime)
+                        @include('emails.partials.row', ['label' => __('travelo.emails.fields.visit_time'), 'value' => $visitTime])
+                    @endif
+                    @if ($meetingPoint)
+                        @include('emails.partials.row', ['label' => __('travelo.emails.fields.meeting_point'), 'value' => $meetingPoint])
+                    @endif
+                    @if ($operatorName || $operatorPhone)
+                        @include('emails.partials.row', [
+                            'label' => __('travelo.emails.fields.operator'),
+                            'value' => trim(($operatorName ?? '').($operatorPhone ? ' · '.$operatorPhone : ''), ' ·'),
+                        ])
+                    @endif
                     @include('emails.partials.row', ['label' => __('travelo.emails.fields.travellers'), 'value' => $peopleCount])
                     @if ($paymentMethod)
                         @include('emails.partials.row', ['label' => __('travelo.emails.fields.payment_method'), 'value' => ucfirst(str_replace('_', ' ', $paymentMethod))])

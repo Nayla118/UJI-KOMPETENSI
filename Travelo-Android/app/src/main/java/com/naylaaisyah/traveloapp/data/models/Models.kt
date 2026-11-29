@@ -119,6 +119,14 @@ data class TourPackage(
     val destinationId: Int,
     @SerializedName("max_people")
     val maxPeople: Int,
+    @SerializedName("visit_time")
+    val visitTime: String? = null,
+    @SerializedName("meeting_point")
+    val meetingPoint: String? = null,
+    @SerializedName("operator_name")
+    val operatorName: String? = null,
+    @SerializedName("operator_phone")
+    val operatorPhone: String? = null,
     val rating: Double? = null,
     @SerializedName("review_count")
     val reviewCount: Int = 0,
@@ -164,6 +172,12 @@ data class TourPackageDetail(
     val exclusions: List<String> = emptyList(),
     @SerializedName("meeting_point")
     val meetingPoint: String? = null,
+    @SerializedName("visit_time")
+    val visitTime: String? = null,
+    @SerializedName("operator_name")
+    val operatorName: String? = null,
+    @SerializedName("operator_phone")
+    val operatorPhone: String? = null,
     @SerializedName("meeting_latitude")
     val meetingLatitude: Double? = null,
     @SerializedName("meeting_longitude")

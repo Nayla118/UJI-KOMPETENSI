@@ -255,6 +255,28 @@ fun ETicketDialog(
                     label = stringResource(R.string.eticket_travel_date),
                     value = formatDisplayDate(travelDate)
                 )
+                booking.tourPackage?.visitTime?.takeIf { it.isNotBlank() }?.let { visitTime ->
+                    TicketRow(
+                        label = stringResource(R.string.eticket_visit_time),
+                        value = visitTime
+                    )
+                }
+                booking.tourPackage?.meetingPoint?.takeIf { it.isNotBlank() }?.let { meetingPoint ->
+                    TicketRow(
+                        label = stringResource(R.string.eticket_meeting_point),
+                        value = meetingPoint
+                    )
+                }
+                val operator = listOfNotNull(
+                    booking.tourPackage?.operatorName?.takeIf { it.isNotBlank() },
+                    booking.tourPackage?.operatorPhone?.takeIf { it.isNotBlank() }
+                ).joinToString(" · ")
+                if (operator.isNotBlank()) {
+                    TicketRow(
+                        label = stringResource(R.string.eticket_operator),
+                        value = operator
+                    )
+                }
                 ticket.destination?.let { destination ->
                     val place = listOfNotNull(
                         destination.name?.takeIf { it.isNotBlank() },

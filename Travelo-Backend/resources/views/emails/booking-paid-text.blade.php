@@ -13,6 +13,15 @@ Travelo — {{ __('travelo.emails.booking_paid.title') }}
 @if ($visitDate)
 {{ __('travelo.emails.fields.visit_date') }}: {{ $visitDate }}
 @endif
+@if ($visitTime)
+{{ __('travelo.emails.fields.visit_time') }}: {{ $visitTime }}
+@endif
+@if ($meetingPoint)
+{{ __('travelo.emails.fields.meeting_point') }}: {{ $meetingPoint }}
+@endif
+@if ($operatorName || $operatorPhone)
+{{ __('travelo.emails.fields.operator') }}: {{ trim(($operatorName ?? '').($operatorPhone ? ' · '.$operatorPhone : ''), ' ·') }}
+@endif
 {{ __('travelo.emails.fields.travellers') }}: {{ $peopleCount }}
 @if ($paymentMethod)
 {{ __('travelo.emails.fields.payment_method') }}: {{ ucfirst(str_replace('_', ' ', $paymentMethod)) }}

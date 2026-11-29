@@ -140,6 +140,22 @@
                 </a>
             @endif
         @endif
+        @if($tourPackage->visit_time || $tourPackage->operator_name || $tourPackage->operator_phone)
+            <dl class="mt-4 pt-4 border-t border-slate-100 space-y-2 text-sm">
+                @if($tourPackage->visit_time)
+                    <div class="flex justify-between gap-3">
+                        <dt class="text-slate-500">Jam kunjungan</dt>
+                        <dd class="text-slate-700 font-medium">{{ $tourPackage->visit_time }}</dd>
+                    </div>
+                @endif
+                @if($tourPackage->operator_name || $tourPackage->operator_phone)
+                    <div class="flex justify-between gap-3">
+                        <dt class="text-slate-500">Operator</dt>
+                        <dd class="text-slate-700 font-medium text-right">{{ $tourPackage->operator_name }}{{ $tourPackage->operator_phone ? ' · '.$tourPackage->operator_phone : '' }}</dd>
+                    </div>
+                @endif
+            </dl>
+        @endif
     </div>
 
     <div class="bg-white border border-slate-200 rounded-xl p-6">

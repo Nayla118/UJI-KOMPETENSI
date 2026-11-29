@@ -664,6 +664,15 @@ Laporan audit dan test plan lengkap ada di
 Laporan scanner dan riwayat tiket ada di
 [`docs/laporan-scanner-tiket-2026-10-21.md`](docs/laporan-scanner-tiket-2026-10-21.md).
 
+### Info hari-H di tiket
+
+Kolom `tour_packages.visit_time`, `operator_name`, `operator_phone`, dan
+`meeting_point` (semua opsional) diisi di panel admin (dan form owner). Nilainya
+muncul di halaman paket Android, e-ticket, invoice cetak, dan email bukti
+pembayaran, sehingga traveller tahu jam datang, titik kumpul, dan nomor yang
+bisa dihubungi tanpa membuka aplikasi. Paket lama tanpa data ini tetap
+ditampilkan normal (barisnya disembunyikan).
+
 ### Data pengunjung
 
 - Satu booking dapat memiliki banyak pengunjung (tabel `booking_visitors`),

@@ -338,12 +338,19 @@ private fun TourPackageContent(
 
                 val hasMeetingPoint = !tourPackage.meetingPoint.isNullOrBlank() ||
                     (tourPackage.meetingLatitude != null && tourPackage.meetingLongitude != null)
-                if (hasMeetingPoint) {
-                    SectionTitle("Meeting point")
+                val hasTripInfo = hasMeetingPoint ||
+                    !tourPackage.visitTime.isNullOrBlank() ||
+                    !tourPackage.operatorName.isNullOrBlank() ||
+                    !tourPackage.operatorPhone.isNullOrBlank()
+                if (hasTripInfo) {
+                    SectionTitle("Meeting point & trip info")
                     MeetingPointSection(
                         meetingPoint = tourPackage.meetingPoint,
                         latitude = tourPackage.meetingLatitude,
-                        longitude = tourPackage.meetingLongitude
+                        longitude = tourPackage.meetingLongitude,
+                        visitTime = tourPackage.visitTime,
+                        operatorName = tourPackage.operatorName,
+                        operatorPhone = tourPackage.operatorPhone
                     )
                 }
 
@@ -614,27 +621,45 @@ private fun BulletRow(text: String, icon: ImageVector, tint: Color) {
 private fun MeetingPointSection(
     meetingPoint: String?,
     latitude: Double?,
-    longitude: Double?
+    longitude: Double?,
+    visitTime: String? = null,
+    operatorName: String? = null,
+    operatorPhone: String? = null
 ) {
     val context = LocalContext.current
     val hasCoordinates = latitude != null && longitude != null
 
     TraveloCard {
-        Row(verticalAlignment = Alignment.Top) {
-            Icon(
-                imageVector = Icons.Default.LocationOn,
-                contentDescription = null,
-                tint = Rosewood,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(TraveloSpacing.xs))
-            Text(
-                text = meetingPoint?.takeIf { it.isNotBlank() }
-                    ?: "Meeting coordinates are available on the map.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = PlumInk,
-                lineHeight = 21.sp
-            )
+        if (!visitTime.isNullOrBlank()) {
+            TripInfoLine(label = "Jam kunjungan", value = visitTime)
+        }
+        val operator = listOfNotNull(
+            operatorName?.takeIf { it.isNotBlank() },
+            operatorPhone?.takeIf { it.isNotBlank() }
+        ).joinToString(" · ")
+        if (operator.isNotBlank()) {
+            TripInfoLine(label = "Operator", value = operator)
+        }
+        if (visitTime.isNullOrBlank() || operator.isBlank()) {
+            Spacer(Modifier.height(TraveloSpacing.xs))
+        }
+        if (!meetingPoint.isNullOrBlank() || hasCoordinates) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = Rosewood,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(TraveloSpacing.xs))
+                Text(
+                    text = meetingPoint?.takeIf { it.isNotBlank() }
+                        ?: "Meeting coordinates are available on the map.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PlumInk,
+                    lineHeight = 21.sp
+                )
+            }
         }
 
         Spacer(Modifier.height(TraveloSpacing.md))
@@ -663,6 +688,26 @@ private fun MeetingPointSection(
  * handler) is unavailable, fall back to the browser Maps URL instead of
  * crashing.
  */
+@Composable
+private fun TripInfoLine(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = PlumMuted
+        )
+        Spacer(Modifier.width(TraveloSpacing.sm))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = PlumInk
+        )
+    }
+    Spacer(Modifier.height(TraveloSpacing.xs))
+}
 private fun openMeetingPointInMaps(
     context: Context,
     meetingPoint: String?,

@@ -141,6 +141,26 @@
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Jam kunjungan</label>
+                <input type="text" name="visit_time" maxlength="50" value="{{ old('visit_time', $tourPackage?->visit_time) }}"
+                    placeholder="Contoh: 08:00 - 10:00"
+                    class="w-full pl-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Nama operator</label>
+                <input type="text" name="operator_name" maxlength="255" value="{{ old('operator_name', $tourPackage?->operator_name) }}"
+                    placeholder="Contoh: Travelo Trip Leader"
+                    class="w-full pl-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none">
+            </div>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Nomor operator</label>
+            <input type="text" name="operator_phone" maxlength="50" value="{{ old('operator_phone', $tourPackage?->operator_phone) }}"
+                placeholder="+62 812 3456 7890"
+                class="w-full pl-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none">
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Latitude</label>
                 <input type="number" step="any" name="meeting_latitude" value="{{ old('meeting_latitude', $tourPackage?->meeting_latitude) }}"
                     placeholder="-7.3795"

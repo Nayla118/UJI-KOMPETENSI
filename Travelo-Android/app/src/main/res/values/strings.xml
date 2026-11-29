@@ -12,6 +12,9 @@
     <string name="eticket_status_used">Ticket already used</string>
     <string name="eticket_status_expired">Ticket expired</string>
     <string name="eticket_destination">Destination</string>
+    <string name="eticket_visit_time">Visit time</string>
+    <string name="eticket_meeting_point">Meeting point</string>
+    <string name="eticket_operator">Operator</string>
     <string name="eticket_travel_date">Travel date</string>
     <string name="eticket_travelers_label">Travelers</string>
     <plurals name="eticket_travelers">

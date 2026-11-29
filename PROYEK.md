@@ -911,7 +911,7 @@ Agregat memakai `GROUP BY` di database (bukan N+1) dan indeks pelaporan. Payload
 |---|---|
 | `users` | Akun traveller/admin/owner/manager/gate_staff, profil, role, `is_active`, `created_by`, Firebase UID. |
 | `destinations` | Destinasi wisata, termasuk `category`. |
-| `tour_packages` | Paket wisata dan kapasitas default (`max_people`). |
+| `tour_packages` | Paket wisata, kapasitas default (`max_people`), plus info hari-H: `meeting_point`, `visit_time`, `operator_name`, `operator_phone`. |
 | `bookings` | Booking, status, tanggal, jumlah orang, total harga, expiry. |
 | `booking_visitors` | Identitas tiap pengunjung + status dokumen. |
 | `payments` | Transaksi Midtrans dan status pembayaran. |
@@ -1327,6 +1327,7 @@ Load more).
 | [`docs/laporan-legal-2026-11-10.md`](docs/laporan-legal-2026-11-10.md) | Laporan halaman legal publik (syarat & privasi). |
 | [`docs/laporan-penyelesaian-gap-2026-11-10.md`](docs/laporan-penyelesaian-gap-2026-11-10.md) | Laporan rekonsiliasi refund, pagination favorit, dan verifikasi UI staff. |
 | [`docs/laporan-release-readiness-2026-11-10.md`](docs/laporan-release-readiness-2026-11-10.md) | Laporan preflight rilis + R8 release build. |
+| [`docs/laporan-info-hari-h-2026-11-10.md`](docs/laporan-info-hari-h-2026-11-10.md) | Laporan info hari-H (jam kunjungan, titik kumpul, kontak operator) di tiket dan email. |
 
 ---
 

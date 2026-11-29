@@ -81,6 +81,14 @@ class InvoiceService
                     : null,
             ],
             'visit_date' => $booking->booking_date?->toDateString(),
+            // Practical day-of details for the traveller; every key is nullable
+            // because older packages predate these columns.
+            'trip_info' => [
+                'visit_time' => $tourPackage?->visit_time,
+                'meeting_point' => $tourPackage?->meeting_point,
+                'operator_name' => $tourPackage?->operator_name,
+                'operator_phone' => $tourPackage?->operator_phone,
+            ],
             'people_count' => (int) $booking->people_count,
             'currency' => 'IDR',
             // Legacy bookings never stored a subtotal; effectiveSubtotal()

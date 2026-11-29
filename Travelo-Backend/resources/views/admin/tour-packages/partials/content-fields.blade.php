@@ -157,6 +157,22 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-2">
+                    <label class="text-sm font-medium text-slate-700">Visit time</label>
+                    <input name="visit_time" value="{{ old('visit_time', $tourPackage?->visit_time) }}" class="w-full rounded-lg border-slate-200 focus:ring-primary focus:border-primary px-4 py-3" placeholder="e.g. 08:00 - 10:00" type="text" maxlength="50"/>
+                    @error('visit_time')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-sm font-medium text-slate-700">Operator phone</label>
+                    <input name="operator_phone" value="{{ old('operator_phone', $tourPackage?->operator_phone) }}" class="w-full rounded-lg border-slate-200 focus:ring-primary focus:border-primary px-4 py-3" placeholder="+62 812 3456 7890" type="text" maxlength="50"/>
+                    @error('operator_phone')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
+            </div>
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-medium text-slate-700">Operator name</label>
+                <input name="operator_name" value="{{ old('operator_name', $tourPackage?->operator_name) }}" class="w-full rounded-lg border-slate-200 focus:ring-primary focus:border-primary px-4 py-3" placeholder="e.g. Travelo Trip Leader" type="text" maxlength="255"/>
+                @error('operator_name')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-2">
                     <label class="text-sm font-medium text-slate-700">Latitude</label>
                     <input name="meeting_latitude" value="{{ old('meeting_latitude', $tourPackage?->meeting_latitude) }}" class="w-full rounded-lg border-slate-200 focus:ring-primary focus:border-primary px-4 py-3" placeholder="-7.3795" type="number" step="any"/>
                     @error('meeting_latitude')<p class="text-sm text-red-600">{{ $message }}</p>@enderror

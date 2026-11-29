@@ -12,6 +12,9 @@
     <string name="eticket_status_used">Tiket sudah digunakan</string>
     <string name="eticket_status_expired">Tiket kedaluwarsa</string>
     <string name="eticket_destination">Destinasi</string>
+    <string name="eticket_visit_time">Jam kunjungan</string>
+    <string name="eticket_meeting_point">Titik kumpul</string>
+    <string name="eticket_operator">Operator</string>
     <string name="eticket_travel_date">Tanggal perjalanan</string>
     <string name="eticket_travelers_label">Jumlah traveler</string>
     <plurals name="eticket_travelers">

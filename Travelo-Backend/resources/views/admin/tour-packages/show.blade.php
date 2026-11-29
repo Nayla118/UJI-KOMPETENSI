@@ -113,6 +113,22 @@
                         @endif
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Visit time</p>
+                            <p class="mt-1 text-gray-800">{{ $tourPackage->visit_time ?: 'Not specified.' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Operator</p>
+                            <p class="mt-1 text-gray-800">
+                                {{ $tourPackage->operator_name ?: 'Not specified.' }}
+                                @if ($tourPackage->operator_phone)
+                                    <span class="text-gray-500">· {{ $tourPackage->operator_phone }}</span>
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Terms &amp; conditions</p>
                         <p class="mt-1 text-gray-600 leading-relaxed whitespace-pre-line">{{ $tourPackage->terms ?: 'No terms added.' }}</p>

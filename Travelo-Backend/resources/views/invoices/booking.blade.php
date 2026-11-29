@@ -774,6 +774,16 @@
                 @if ($destinationLabel)
                     <div class="pass-sub">{{ $destinationLabel }}</div>
                 @endif
+                @php($tripInfo = $invoice['trip_info'] ?? [])
+                @if (! empty($tripInfo['visit_time']))
+                    <div class="pass-sub">Jam kunjungan: <strong>{{ $tripInfo['visit_time'] }}</strong></div>
+                @endif
+                @if (! empty($tripInfo['meeting_point']))
+                    <div class="pass-sub">Titik kumpul: <strong>{{ $tripInfo['meeting_point'] }}</strong></div>
+                @endif
+                @if (! empty($tripInfo['operator_name']) || ! empty($tripInfo['operator_phone']))
+                    <div class="pass-sub">Operator: <strong>{{ trim(($tripInfo['operator_name'] ?? '').(! empty($tripInfo['operator_phone']) ? ' · '.$tripInfo['operator_phone'] : ''), ' ·') }}</strong></div>
+                @endif
 
                 <div class="chips">
                     @if ($isReady)

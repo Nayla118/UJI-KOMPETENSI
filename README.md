@@ -39,7 +39,7 @@ Dokumen ini adalah ikhtisar project. Panduan operasional yang lebih rinci (setup
 - **Promo & voucher** — masukkan kode di ringkasan booking; server memvalidasi dan menghitung subtotal, diskon, dan total. Kode yang sudah dipakai bisa dilepas, dan kuota dilepas kembali bila booking dibatalkan.
 - **Booking** — pilih tanggal dan jumlah pelancong, lihat sisa kuota per tanggal, isi identitas setiap pengunjung, unggah dokumen identitas, dan setujui konsen privasi.
 - **Pembayaran** - Midtrans Snap di dalam WebView, batas waktu bayar dengan hitung mundur berbasis jam server, auto-expire booking yang belum dibayar, polling status ke backend, auto-return setelah status `paid/confirmed`, serta retry sinkronisasi.
-- **E-ticket** — QR token ditandatangani server, hanya terbit setelah pembayaran terkonfirmasi dan dokumen pengunjung lengkap.
+- **E-ticket** — QR token ditandatangani server, hanya terbit setelah pembayaran terkonfirmasi dan dokumen pengunjung lengkap; menampilkan jam kunjungan, titik kumpul, dan kontak operator (diisi per paket).
 - **Pembatalan** — traveller mengirim permintaan pembatalan; booking baru berubah setelah admin menyetujui. Status dan catatan admin tampil di kartu booking.
 - **Perubahan tanggal** — pindah tanggal lewat date picker; booking hanya berpindah setelah admin menyetujui dan tanggal baru masih punya kursi. Tiket lama otomatis tidak valid.
 - **Ulasan terverifikasi** — hanya pengunjung yang benar-benar check-in yang dapat menilai destinasi.
