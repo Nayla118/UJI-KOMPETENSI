@@ -671,6 +671,17 @@ destinasi/paket/booking, enam destinasi unggulan (dengan harga mulai), cara
 kerja tiga langkah, dan tautan ke panel admin serta halaman legal. Jika
 database belum dimigrasi, halaman tetap tampil dengan daftar kosong.
 
+### Halaman login admin
+
+`/admin/login` memakai tata letak dua kolom: panel kiri bergradasi berisi
+identitas Travelo, penjelasan singkat ("Kelola perjalanan, dari kursi pertama
+sampai scan terakhir"), tiga keunggulan operasional, dan statistik nyata
+(destinasi, paket, booking). Panel kanan berisi form login yang sama
+(`email`, `password`, `remember`), pesan error, tautan Syarat/Privasi, dan
+tautan kembali ke beranda. Di layar kecil panel penjelasan tampil lebih ringkas
+di atas form. Tanpa data (fresh install) statistik jatuh ke 0 dan halaman tetap
+tampil.
+
 Pencarian katalog Android berjalan otomatis saat mengetik (debounce 350 ms) dan
 tombol **Search** pada keyboard langsung mengeksekusi pencarian yang sama, tanpa
 perlu menekan tombol berulang.
@@ -1334,7 +1345,7 @@ php artisan schedule:run
 
 Backend (`php artisan test`):
 
-- **500 passed**, 2.610 assertions.
+- **502 passed**, 2.623 assertions.
 - `AvailabilityTest`: 13 tes (kapasitas default/override, tanggal tutup,
   pelepasan kursi, endpoint publik, penolakan booking penuh/tutup, akses admin).
 - `BookingChangeRequestTest`: 14 tes (pengajuan pembatalan, tipe tidak
@@ -1449,7 +1460,7 @@ tidak ada N+1 saat menampilkan grid katalog.
 
 ### 13.4 Verifikasi
 
-- Backend: **500 passed**, 2.610 assertions; `WishlistTest` 12 tes / 72 assertions.
+- Backend: **502 passed**, 2.623 assertions; `WishlistTest` 12 tes / 72 assertions.
 - Android: **176 tes, 0 gagal**; `WishlistRulesTest` 13 tes untuk optimistic
   toggle, konfirmasi, rollback, override ganda, mapper key, dan merge halaman.
 - `lintDebug`: 0 error, 31 warning; `assembleDebug`: APK berhasil dibuat.

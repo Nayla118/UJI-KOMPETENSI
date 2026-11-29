@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Destination;
+use App\Models\TourPackage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -10,7 +13,21 @@ class LoginController extends Controller
 {
     public function showLoginForm()
     {
-        return view('admin.login');
+        // Small, non-sensitive context for the marketing side of the login
+        // screen. A fresh install without migrations must still render.
+        try {
+            $stats = [
+                'destinations' => Destination::count(),
+                'packages' => TourPackage::count(),
+                'bookings' => Booking::count(),
+            ];
+        } catch (\Throwable $e) {
+            report($e);
+
+            $stats = ['destinations' => 0, 'packages' => 0, 'bookings' => 0];
+        }
+
+        return view('admin.login', compact('stats'));
     }
 
     public function login(Request $request)

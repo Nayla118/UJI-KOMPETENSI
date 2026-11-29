@@ -34,6 +34,7 @@ Dokumen ini adalah ikhtisar project. Panduan operasional yang lebih rinci (setup
 
 - **Autentikasi** — login dengan Firebase/Google Sign-In, verifikasi OTP email, dan sesi berbasis token Sanctum.
 - **Profil** — ubah nama, telepon, tanggal lahir, kota, dan foto profil; identitas pemesan disimpan untuk booking berikutnya.
+- **Halaman login bergaya website** — panel kiri menjelaskan produk (kapasitas, refund, scan) dengan statistik nyata; panel kanan berisi form login, tautan legal, dan jalan kembali ke beranda.
 - **Landing page publik** — `/` menampilkan hero, destinasi unggulan, cara kerja, dan tautan panel/legal (bukan lagi redirect ke admin).
 - **Eksplorasi** — katalog destinasi dan paket wisata dengan pencarian (debounce 350 ms, tombol Search di keyboard langsung mencari, hasil tampil tanpa klik berulang), filter kategori/harga/rating/durasi/tanggal, pilihan urutan, dan *infinite scroll*; semua filter, urutan, dan halaman diproses backend.
 - **Favorit Saya** — simpan destinasi dan paket wisata lewat ikon hati; daftar favorit punya tab Destinasi/Paket dan tersimpan di backend per akun.
