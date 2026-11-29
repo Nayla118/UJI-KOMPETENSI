@@ -1,0 +1,1 @@
+@include('errors.shell', ['code' => 404, 'heading' => 'Halaman tidak ditemukan', 'message' => 'Alamat yang kamu buka tidak ada atau sudah dipindahkan. Cek kembali tautannya, atau mulai dari beranda.'])

@@ -34,6 +34,10 @@ Dokumen ini adalah ikhtisar project. Panduan operasional yang lebih rinci (setup
 
 - **Autentikasi** — login dengan Firebase/Google Sign-In, verifikasi OTP email, dan sesi berbasis token Sanctum.
 - **Profil** — ubah nama, telepon, tanggal lahir, kota, dan foto profil; identitas pemesan disimpan untuk booking berikutnya.
+- **Lampiran PDF di email** — bukti pembayaran datang dengan invoice PDF; kegagalan render tidak pernah membatalkan email.
+- **Halaman error ramah** — 403/404/419/500/503 memakai tampilan brand, bukan halaman bawaan.
+- **Ganti password sendiri** — `/admin/profile/password` untuk akun portal, dengan verifikasi password lama.
+- **Sitemap + Open Graph** — `/sitemap.xml`, meta berbagi di landing, dan tombol unduh aplikasi (aktif bila `TRAVELO_APP_DOWNLOAD_URL` diisi).
 - **Halaman login bergaya website** — panel kiri menjelaskan produk (kapasitas, refund, scan) dengan statistik nyata; panel kanan berisi form login, tautan legal, dan jalan kembali ke beranda.
 - **Landing page publik** — `/` menampilkan hero, destinasi unggulan, cara kerja, dan tautan panel/legal (bukan lagi redirect ke admin).
 - **Eksplorasi** — katalog destinasi dan paket wisata dengan pencarian (debounce 350 ms, tombol Search di keyboard langsung mencari, hasil tampil tanpa klik berulang), filter kategori/harga/rating/durasi/tanggal, pilihan urutan, dan *infinite scroll*; semua filter, urutan, dan halaman diproses backend.

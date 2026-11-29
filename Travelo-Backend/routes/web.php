@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\ManagerController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReviewController;
@@ -53,6 +54,33 @@ Route::get('/', function () {
 
     return view('landing', compact('destinations', 'stats'));
 })->name('landing');
+
+Route::get('/sitemap.xml', function () {
+    $urls = [url('/'), route('legal.terms'), route('legal.privacy'), route('login')];
+
+    try {
+        foreach (Destination::query()->orderBy('id')->get(['id', 'updated_at']) as $destination) {
+            $urls[] = url('/?destination='.$destination->id);
+        }
+    } catch (Throwable $e) {
+        report($e);
+    }
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'.'
+'
+        .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'.'
+';
+
+    foreach ($urls as $url) {
+        $xml .= '  <url><loc>'.e($url).'</loc></url>'.'
+';
+    }
+
+    $xml .= '</urlset>'.'
+';
+
+    return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('sitemap');
 
 /*
 |--------------------------------------------------------------------------
@@ -108,6 +136,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:10,1');
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+});
+
+// Self-service password change for every signed-in portal account (admin,
+// manager, owner, gate staff), so a forgotten password never needs another
+// person's help.
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'active'])->group(function () {
+    Route::get('/profile/password', [ProfileController::class, 'edit'])
+        ->name('profile.password.edit');
+    Route::put('/profile/password', [ProfileController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('profile.password.update');
 });
 
 /*

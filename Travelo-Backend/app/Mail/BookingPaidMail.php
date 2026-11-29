@@ -9,9 +9,12 @@ use App\Services\TicketService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Receipt sent once a booking actually becomes paid + confirmed.
@@ -67,6 +70,39 @@ class BookingPaidMail extends Mailable implements ShouldQueue
                 ),
             ]
         );
+    }
+
+    /**
+     * Attach the real PDF invoice so the traveller has an offline record.
+     *
+     * Generation is best-effort: a rendering failure must never block the
+     * receipt email, so it is caught and logged instead of thrown.
+     *
+     * @return array<int, Attachment>
+     */
+    public function attachments(): array
+    {
+        try {
+            $invoice = app(InvoiceService::class);
+
+            if (! $invoice->isInvoiceable($this->booking)) {
+                return [];
+            }
+
+            $pdf = $invoice->renderPdf($this->booking);
+            $fileName = $invoice->pdfFileName($this->booking);
+        } catch (Throwable $e) {
+            Log::warning('Invoice PDF attachment failed', [
+                'booking_id' => $this->booking->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [];
+        }
+
+        return [
+            Attachment::fromData(fn () => $pdf, $fileName)->withMime('application/pdf'),
+        ];
     }
 
     private function reference(): string

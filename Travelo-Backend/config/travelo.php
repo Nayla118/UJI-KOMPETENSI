@@ -8,6 +8,13 @@
  */
 return [
 
+    // Public app download link shown on the landing page. Leave empty until
+    // the APK is hosted; the page then shows a "coming soon" chip instead of
+    // a broken button.
+    'app' => [
+        'download_url' => env('TRAVELO_APP_DOWNLOAD_URL'),
+    ],
+
     'privacy_policy_version' => env('TRAVELO_PRIVACY_VERSION', '2026-10-22'),
 
     'identity' => [

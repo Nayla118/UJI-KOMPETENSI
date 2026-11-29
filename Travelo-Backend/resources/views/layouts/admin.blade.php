@@ -168,6 +168,11 @@
                     <p class="text-xs text-slate-500 truncate">{{ auth()->user()->email ?? '' }}</p>
                 </div>
             </div>
+            <a href="{{ route('admin.profile.password.edit') }}"
+               class="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-blush transition-colors">
+                <span class="material-symbols-outlined text-[18px]">lock_reset</span>
+                Ganti password
+            </a>
             <form method="POST" action="{{ route('admin.logout') }}" class="mt-2">
                 @csrf
                 <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-blush transition-colors">

@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name', 'Travelo') }} — Tiket wisata yang aman dan mudah</title>
     <meta name="description" content="Pesan paket wisata, terima e-ticket ber-QR, dan masuk ke destinasi tanpa antre. Reschedule, refund, dan kredit perjalanan dalam satu aplikasi.">
+    <link rel="canonical" href="{{ url('/') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config('app.name', 'Travelo') }}">
+    <meta property="og:title" content="{{ config('app.name', 'Travelo') }} — Tiket wisata yang aman dan mudah">
+    <meta property="og:description" content="Pesan paket wisata, bayar lewat QRIS, dan tunjukkan e-ticket ber-QR di gerbang. Refund H-3 penuh dan kredit perjalanan 6 bulan.">
+    <meta property="og:url" content="{{ url('/') }}">
+    @php($shareImage = $destinations->first()?->imageUrl ?? asset('images/logos/travelo-logo-192.png'))
+    <meta property="og:image" content="{{ $shareImage }}">
+    <meta property="og:locale" content="id_ID">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ config('app.name', 'Travelo') }} — Tiket wisata yang aman dan mudah">
+    <meta name="twitter:description" content="Paket wisata, e-ticket ber-QR, refund dan kredit perjalanan dalam satu aplikasi.">
+    <meta name="twitter:image" content="{{ $shareImage }}">
     <style>
         :root {
             --ink: #2b1a20;
@@ -389,6 +402,22 @@
                 <div class="step">
                     <h3>Datang & scan</h3>
                     <p>Tunjukkan QR di gerbang. Petugas memindai, tiket ditandai terpakai sekali.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="aplikasi">
+            <div class="band">
+                <div>
+                    <h2>Bawa Travelo di saku.</h2>
+                    <p>Aplikasi Android untuk memesan, menyimpan e-ticket offline, dan mengajukan refund.</p>
+                </div>
+                <div class="cta-row">
+                    @if (config('travelo.app.download_url'))
+                        <a class="btn btn-dark" href="{{ config('travelo.app.download_url') }}" rel="noopener">Unduh aplikasi</a>
+                    @else
+                        <span class="btn btn-outline">Aplikasi Android segera hadir</span>
+                    @endif
                 </div>
             </div>
         </section>
