@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Travelo — Roadmap & Presentasi</title>
+<style>
+  :root {
+    --ink: #241820;
+    --muted: #7a6670;
+    --rose: #8d3b52;
+    --rose-deep: #5f2333;
+    --cream: #fffaf5;
+    --blush: #fbeef1;
+    --line: #ecdcdf;
+    --sage: #2f6b52;
+    --gold: #c08a4e;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Nunito Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(120% 90% at 90% 0%, #f7dfe4 0%, var(--cream) 55%);
+    color: var(--ink);
+    overflow: hidden;
+  }
+  h1, h2, h3, .num { font-family: "Nunito", ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.03em; }
+
+  .deck { position: relative; height: 100vh; width: 100vw; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: clamp(28px, 6vw, 90px);
+    opacity: 0; transform: translateY(14px);
+    transition: opacity .35s ease, transform .35s ease;
+    pointer-events: none;
+  }
+  .slide.active { opacity: 1; transform: none; pointer-events: auto; }
+
+  .kicker {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 12px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--rose); font-weight: 700; margin-bottom: 16px;
+  }
+  .kicker::before { content: ""; width: 26px; height: 1px; background: var(--rose); }
+
+  h1 { font-size: clamp(38px, 6vw, 76px); line-height: 1.02; margin: 0 0 18px; font-weight: 800; }
+  h2 { font-size: clamp(28px, 4vw, 50px); line-height: 1.06; margin: 0 0 20px; font-weight: 800; }
+  h3 { font-size: 18px; margin: 0 0 6px; font-weight: 800; }
+  p { font-size: clamp(15px, 1.6vw, 19px); line-height: 1.65; color: var(--muted); margin: 0 0 14px; max-width: 62ch; }
+  p.lead { color: var(--ink); opacity: .86; }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 22px; }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 18px;
+    padding: 20px; box-shadow: 0 12px 30px -24px rgba(60, 20, 32, .35);
+  }
+  .card p { font-size: 14px; margin: 0; }
+  .card .idx { color: var(--gold); font-weight: 800; font-size: 12px; letter-spacing: .12em; }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 26px; }
+  .stat strong { display: block; font-size: clamp(26px, 3vw, 40px); color: var(--ink); letter-spacing: -.04em; }
+  .stat span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--blush); color: var(--rose-deep);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 8px 14px; font-size: 13px; font-weight: 700; margin: 4px 6px 0 0;
+  }
+  .pill.good { background: #eef6f1; color: var(--sage); border-color: #cfe6d9; }
+  .pill.warn { background: #fdf5e8; color: #8a5a1c; border-color: #f0dfc0; }
+
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 24px; }
+  .flow .step {
+    background: #fff; border: 1px solid var(--line); border-radius: 999px;
+    padding: 10px 16px; font-size: 14px; font-weight: 700;
+  }
+  .flow .arrow { color: var(--rose); font-weight: 700; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #f2e6e9; }
+  th { background: #fdf4f5; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--rose-deep); }
+  tr:last-child td { border-bottom: 0; }
+
+  .phase { display: grid; gap: 10px; margin-top: 18px; }
+  .phase-row {
+    display: grid; grid-template-columns: 92px 1fr auto; gap: 14px; align-items: center;
+    background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px;
+  }
+  .phase-row .tag { font-weight: 800; font-size: 13px; color: var(--rose); }
+  .phase-row .what { font-size: 14px; }
+  .phase-row .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .phase-row.done { background: #f4faf6; border-color: #cfe6d9; }
+  .phase-row.done .tag { color: var(--sage); }
+
+  .quote {
+    border-left: 3px solid var(--rose); padding-left: 18px; margin-top: 20px;
+    font-size: clamp(15px, 1.6vw, 19px); line-height: 1.7; color: var(--ink); opacity: .9; max-width: 60ch;
+  }
+
+  .foot {
+    position: absolute; bottom: 20px; left: clamp(28px, 6vw, 90px); right: clamp(28px, 6vw, 90px);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: var(--muted);
+  }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #e3cfd5; transition: background .2s, transform .2s; }
+  .dot.active { background: var(--rose); transform: scale(1.25); }
+
+  .hint { position: fixed; right: 18px; top: 16px; font-size: 11px; color: var(--muted); opacity: .8; }
+
+  .big-num { font-size: clamp(56px, 9vw, 120px); color: var(--rose); font-weight: 800; line-height: .9; margin: 0; }
+
+  @media (max-width: 720px) {
+    .phase-row { grid-template-columns: 1fr; gap: 4px; }
+    .foot { position: static; margin: 18px clamp(28px, 6vw, 90px) 20px; }
+    .slide { overflow-y: auto; justify-content: flex-start; padding-top: 56px; }
+    table { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide active">
+    <span class="kicker">Uji Kompetensi · 2026</span>
+    <h1>Travelo</h1>
+    <p class="lead" style="max-width:52ch">Aplikasi pemesanan paket wisata: Android untuk traveller, panel web untuk pengelola destinasi. Satu alur dari pilih tanggal sampai scan di gerbang.</p>
+    <div class="flow">
+      <span class="step">Pilih paket</span><span class="arrow">→</span>
+      <span class="step">Bayar</span><span class="arrow">→</span>
+      <span class="step">E-ticket QR</span><span class="arrow">→</span>
+      <span class="step">Scan gerbang</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong>515</strong><span>Test backend</span></div>
+      <div class="stat"><strong>187</strong><span>Test Android</span></div>
+      <div class="stat"><strong>30</strong><span>Destinasi</span></div>
+      <div class="stat"><strong>41</strong><span>Paket wisata</span></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <span class="kicker">Masalah</span>
+    <h2>Pesanan lewat chat.<br>Kuota di spreadsheet.<br>Tiket kertas.</h2>
+    <div class="cols">
+      <div class="card"><span class="idx">01</span><h3>Kuota bentrok</h3><p>Dua traveller bisa membayar tanggal yang sama tanpa ada yang tahu sisa kursi sebenarnya.</p></div>
+      <div class="card"><span class="idx">02</span><h3>Tiket mudah dipalsukan</h3><p>Tiket kertas bisa difotokopi; tidak ada cara memastikan tiket hanya dipakai sekali.</p></div>
+      <div class="card"><span class="idx">03</span><h3>Refund tidak jelas</h3><p>Tidak ada aturan tertulis, jadi keputusan refund bergantung pada siapa yang menjawab chat.</p></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <span class="kicker">Solusi</span>
+    <h2>Lima langkah, satu sistem.</h2>
+    <table>
+      <tr><th>Langkah</th><th>Yang terjadi</th></tr>
+      <tr><td>1. Pilih paket &amp; tanggal</td><td>Sisa kursi per tanggal terlihat; kalau penuh bisa masuk waitlist.</td></tr>
+      <tr><td>2. Isi identitas</td><td>Manifest pengunjung tersimpan; dokumen diunggah ke penyimpanan privat.</td></tr>
+      <tr><td>3. Bayar</td><td>Midtrans (QRIS/e-wallet/kartu); total dihitung server.</td></tr>
+      <tr><td>4. E-ticket</td><td>QR bertanda tangan, berlaku sekali, bisa dibuka offline.</td></tr>
+      <tr><td>5. Scan &amp; ulasan</td><td>Petugas memindai; ulasan hanya dari kunjungan yang selesai.</td></tr>
+    </table>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <span class="kicker">Fitur kunci</span>
+    <h2>Empat hal yang membedakan.</h2>
+    <div class="cols">
+      <div class="card"><span class="idx">01</span><h3>Harga rombongan</h3><p>Dewasa, anak, bayi punya tarif sendiri; total dihitung di dalam transaksi, bukan dari klien.</p></div>
+      <div class="card"><span class="idx">02</span><h3>Tiket aman</h3><p>QR ditandatangani; reschedule menaikkan versi tiket sehingga QR lama mati.</p></div>
+      <div class="card"><span class="idx">03</span><h3>Refund adil</h3><p>H-3 penuh, kurang dari itu 50%, atau kredit 100% selama 6 bulan. Maksimal 3× per tahun.</p></div>
+      <div class="card"><span class="idx">04</span><h3>Waitlist</h3><p>Tanggal penuh tetap bisa ditunggu; sistem memberi tahu saat kursi kembali.</p></div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <span class="kicker">Arsitektur &amp; keamanan</span>
+    <h2>Yang penting: uang dan tiket tidak dipercaya dari klien.</h2>
+    <div class="cols">
+      <div class="card"><h3>Backend Laravel</h3><p>API untuk Android, panel web, queue untuk refund/email, scheduler untuk kedaluwarsa &amp; rekonsiliasi.</p></div>
+      <div class="card"><h3>Midtrans</h3><p>Webhook terverifikasi signature; nominal dicocokkan sebelum status lunas.</p></div>
+      <div class="card"><h3>Privasi dokumen</h3><p>Disimpan di disk privat, hanya nomor tersamar ke klien, dihapus setelah masa retensi.</p></div>
+      <div class="card"><h3>Scan</h3><p>Validasi tanda tangan, versi tiket, status bayar, dan sekali pakai — dengan baris terkunci.</p></div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <span class="kicker">Bukti kualitas</span>
+    <h2>Bukan klaim — ada angkanya.</h2>
+    <div class="stats">
+      <div class="stat"><strong>515</strong><span>Test backend</span></div>
+      <div class="stat"><strong>2.673</strong><span>Assertion</span></div>
+      <div class="stat"><strong>187</strong><span>Test Android</span></div>
+      <div class="stat"><strong>6</strong><span>Perintah terjadwal</span></div>
+    </div>
+    <div style="margin-top:22px">
+      <span class="pill good">Preflight: 9 OK</span>
+      <span class="pill warn">3 WARN (butuh keputusan pemilik)</span>
+      <span class="pill good">0 FAIL</span>
+    </div>
+    <p style="margin-top:18px;font-size:14px">Preflight memeriksa environment, HTTPS, queue, Firebase, Midtrans, scheduler, storage, dan identitas legal sebelum rilis.</p>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <span class="kicker">Batasan (jujur)</span>
+    <h2>Yang belum, dan kenapa.</h2>
+    <div class="cols">
+      <div class="card"><h3>Uji perangkat fisik</h3><p>Kode lulus build &amp; test, tetapi alur di HP belum dijalankan.</p></div>
+      <div class="card"><h3>QR di PDF</h3><p>Isi PDF teruji; tampilan QR di dokumen belum dilihat mata.</p></div>
+      <div class="card"><h3>QRIS</h3><p>Perlu diaktifkan di dashboard Midtrans, bukan ubahan kode.</p></div>
+      <div class="card"><h3>Legal &amp; domain</h3><p>Identitas badan usaha dan domain HTTPS tetap masih menunggu pemilik.</p></div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <span class="kicker">Roadmap</span>
+    <h2>Empat fase.</h2>
+    <div class="phase">
+      <div class="phase-row done"><span class="tag">Fase 0</span><span class="what">Fondasi: auth, katalog, booking, bayar, e-ticket, scan, refund, reschedule, waitlist, legal, landing.</span><span class="when">SELESAI</span></div>
+      <div class="phase-row"><span class="tag">Fase 1</span><span class="what">Siap rilis: uji perangkat, QR PDF, QRIS, legal + domain, patch keamanan, CI hijau.</span><span class="when">1–2 minggu</span></div>
+      <div class="phase-row"><span class="tag">Fase 2</span><span class="what">Pertumbuhan: multi-bahasa, add-on, group booking link, harga per tanggal, WhatsApp, poin/referral.</span><span class="when">1–2 bulan</span></div>
+      <div class="phase-row"><span class="tag">Fase 3</span><span class="what">Bisnis: portal agen + komisi, settlement &amp; payout owner, analitik okupansi.</span><span class="when">3–6 bulan</span></div>
+      <div class="phase-row"><span class="tag">Fase 4</span><span class="what">Skala: 2FA/SSO, backup &amp; monitoring, multi-currency, API partner, Play Store.</span><span class="when">6–12 bulan</span></div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <span class="kicker">Penutup</span>
+    <h2>Dari chat dan kertas,<br>jadi satu alur yang bisa diaudit.</h2>
+    <p class="quote">Kuota jelas, tiket tidak bisa dipakai dua kali, dan uang kembali dengan aturan yang tertulis.</p>
+    <div class="stats">
+      <div class="stat"><strong>1</strong><span>Alur ujung-ke-ujung</span></div>
+      <div class="stat"><strong>515</strong><span>Test backend</span></div>
+      <div class="stat"><strong>187</strong><span>Test Android</span></div>
+    </div>
+    <p style="margin-top:24px;font-size:14px">Terima kasih — siap menjawab pertanyaan.</p>
+  </section>
+
+  <div class="hint">← → untuk pindah slide · F untuk layar penuh</div>
+
+  <div class="foot">
+    <span>Travelo · Roadmap &amp; Presentasi</span>
+    <div class="dots" id="dots"></div>
+    <span id="counter">1 / 9</span>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var dots = document.getElementById('dots');
+    var counter = document.getElementById('counter');
+    var index = 0;
+
+    slides.forEach(function (_, i) {
+      var dot = document.createElement('span');
+      dot.className = 'dot' + (i === 0 ? ' active' : '');
+      dot.addEventListener('click', function () { go(i); });
+      dots.appendChild(dot);
+    });
+
+    function go(next) {
+      if (next < 0 || next >= slides.length) return;
+      slides[index].classList.remove('active');
+      dots.children[index].classList.remove('active');
+      index = next;
+      slides[index].classList.add('active');
+      dots.children[index].classList.add('active');
+      counter.textContent = (index + 1) + ' / ' + slides.length;
+      if (history.replaceState) history.replaceState(null, '', '#' + (index + 1));
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+        event.preventDefault(); go(index + 1);
+      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault(); go(index - 1);
+      } else if (event.key === 'Home') {
+        go(0);
+      } else if (event.key === 'End') {
+        go(slides.length - 1);
+      } else if (event.key.toLowerCase() === 'f') {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        } else {
+          document.exitFullscreen && document.exitFullscreen();
+        }
+      }
+    });
+
+    var start = parseInt((location.hash || '#1').slice(1), 10);
+    if (!isNaN(start)) go(Math.min(Math.max(start - 1, 0), slides.length - 1));
+  })();
+</script>
+</body>
+</html>

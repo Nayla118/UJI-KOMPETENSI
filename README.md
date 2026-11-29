@@ -39,6 +39,7 @@ Dokumen ini adalah ikhtisar project. Panduan operasional yang lebih rinci (setup
 - **Ganti password sendiri** — `/admin/profile/password` untuk akun portal, dengan verifikasi password lama.
 - **Sitemap + Open Graph** — `/sitemap.xml`, meta berbagi di landing, dan tombol unduh aplikasi (aktif bila `TRAVELO_APP_DOWNLOAD_URL` diisi).
 - **Halaman login bergaya website** — panel kiri menjelaskan produk (kapasitas, refund, scan) dengan statistik nyata; panel kanan berisi form login, tautan legal, dan jalan kembali ke beranda.
+- **Roadmap & presentasi** — `docs/roadmap-dan-presentasi.md` (peta 4 fase + naskah) dan deck HTML di `artifacts/presentation/travelo-roadmap.html`.
 - **Landing page publik** — `/` menampilkan hero, destinasi unggulan, cara kerja, dan tautan panel/legal (bukan lagi redirect ke admin).
 - **Eksplorasi** — katalog destinasi dan paket wisata dengan pencarian (debounce 350 ms, tombol Search di keyboard langsung mencari, hasil tampil tanpa klik berulang), filter kategori/harga/rating/durasi/tanggal, pilihan urutan, dan *infinite scroll*; semua filter, urutan, dan halaman diproses backend.
 - **Favorit Saya** — simpan destinasi dan paket wisata lewat ikon hati; daftar favorit punya tab Destinasi/Paket dan tersimpan di backend per akun.
