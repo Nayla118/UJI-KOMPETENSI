@@ -684,6 +684,30 @@ Invoice menampilkan rincian per kategori (mis. `1 x Rp 500.000`), dan aplikasi
 Android punya tiga stepper (Dewasa/Anak/Bayi) dengan pratinjau total yang
 mengikuti aturan yang sama.
 
+### Invoice PDF
+
+`GET /api/bookings/{id}/invoice.pdf` merender template invoice yang sama dengan
+HTML memakai dompdf, menghasilkan berkas `%PDF` A4 dengan lampiran
+`invoice-INV-….pdf`. Aturannya sama dengan invoice HTML: hanya booking lunas
+(409 bila belum), dan booking pengguna lain selalu 404.
+
+### Kredit refund
+
+Traveller dapat memilih `refund_method=credit` saat mengajukan pembatalan.
+Saat disetujui, kredit diterbitkan **100% dari jumlah dibayar** (tanpa tier
+H-3), berlaku 6 bulan (`TRAVELO_CREDIT_VALID_MONTHS`), dan langsung berstatus
+`refunded`. Kredit dipakai lewat `use_credit=true` saat membuat booking: saldo
+dipakai FIFO dengan row lock, total menjadi subtotal − diskon − kredit, dan
+tidak bisa digabung dengan kode promo. Booking yang batal/kedaluwarsa
+mengembalikan kredit yang dipakai; `travelo:expire-credits` harian menandai
+kredit kedaluwarsa. Saldo dapat dibaca di `GET /api/credits`.
+
+### E-ticket offline
+
+Aplikasi menyimpan salinan e-ticket terakhir per booking. Bila jaringan gagal,
+salinan dipakai selama umurnya ≤ 30 hari; QR tetap token bertanda tangan server
+sehingga salinan lama tidak bisa dipakai dua kali atau setelah reschedule.
+
 ### Kalender kunjungan (.ics)
 
 `GET /api/bookings/{id}/calendar.ics` mengembalikan `text/calendar` untuk
@@ -1298,7 +1322,7 @@ php artisan schedule:run
 
 Backend (`php artisan test`):
 
-- **486 passed**, 2.553 assertions.
+- **497 passed**, 2.599 assertions.
 - `AvailabilityTest`: 13 tes (kapasitas default/override, tanggal tutup,
   pelepasan kursi, endpoint publik, penolakan booking penuh/tutup, akses admin).
 - `BookingChangeRequestTest`: 14 tes (pengajuan pembatalan, tipe tidak
@@ -1413,7 +1437,7 @@ tidak ada N+1 saat menampilkan grid katalog.
 
 ### 13.4 Verifikasi
 
-- Backend: **486 passed**, 2.553 assertions; `WishlistTest` 12 tes / 72 assertions.
+- Backend: **497 passed**, 2.599 assertions; `WishlistTest` 12 tes / 72 assertions.
 - Android: **176 tes, 0 gagal**; `WishlistRulesTest` 13 tes untuk optimistic
   toggle, konfirmasi, rollback, override ganda, mapper key, dan merge halaman.
 - `lintDebug`: 0 error, 31 warning; `assembleDebug`: APK berhasil dibuat.
@@ -1936,6 +1960,7 @@ Scheduler dianggap sehat bila `schedule:list` menampilkan:
 | `* * * * *` | `travelo:expire-unpaid-bookings` |
 | `*/30 * * * *` | `travelo:reconcile-refunds` |
 | `*/15 * * * *` | `travelo:notify-waitlist` |
+| `0 3 * * *` | `travelo:expire-credits` |
 | `0 2 * * *` | `travelo:purge-identity-documents` |
 | `0 9 * * *` | `travelo:send-trip-reminders` |
 

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvailabilityController;
 use App\Http\Controllers\Api\BookingChangeController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\CreditController;
 use App\Http\Controllers\Api\DestinationController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\IdentityProfileController;
@@ -100,6 +101,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         ->middleware('throttle:10,1');
     Route::get('/bookings/{id}/calendar.ics', [InvoiceController::class, 'calendar'])
         ->middleware('throttle:20,1');
+    Route::get('/bookings/{id}/invoice.pdf', [InvoiceController::class, 'pdf'])
+        ->middleware('throttle:10,1');
 
     // Cancellation requests. A request is advisory until an admin approves it;
     // the booking itself is only changed server-side.
@@ -118,6 +121,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         ->middleware('throttle:10,1');
     Route::delete('/waitlist/{id}', [WaitlistController::class, 'destroy'])
         ->middleware('throttle:10,1');
+
+    // Travel credit balance (issued when a cancellation is refunded as credit).
+    Route::get('/credits', [CreditController::class, 'index'])
+        ->middleware('throttle:60,1');
 
     // Favourites. The toggle is intentionally lightly rate-limited.
     Route::get('/wishlist', [WishlistController::class, 'index'])

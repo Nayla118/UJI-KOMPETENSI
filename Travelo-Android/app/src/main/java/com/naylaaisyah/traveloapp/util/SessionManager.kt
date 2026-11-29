@@ -88,6 +88,18 @@ class SessionManager @Inject constructor(
         prefs.edit().clear().apply()
     }
 
+    /**
+     * Offline e-ticket copy. Stored per booking so a traveller can still show
+     * the QR at the meeting point without a network connection.
+     */
+    fun saveOfflineTicket(bookingId: Int, json: String) {
+        prefs.edit().putString("offline_ticket_$bookingId", json).apply()
+    }
+
+    fun loadOfflineTicket(bookingId: Int): String? {
+        return prefs.getString("offline_ticket_$bookingId", null)
+    }
+
     fun isLoggedIn(): Boolean {
         return authToken != null
     }

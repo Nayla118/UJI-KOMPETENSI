@@ -34,3 +34,6 @@ Schedule::command('travelo:reconcile-refunds')
 Schedule::command('travelo:notify-waitlist')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+// Travel credit past its validity window can no longer be spent.
+Schedule::command('travelo:expire-credits')->dailyAt('03:00');

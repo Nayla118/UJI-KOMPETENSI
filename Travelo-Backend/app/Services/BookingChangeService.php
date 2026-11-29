@@ -42,7 +42,8 @@ class BookingChangeService
         User $user,
         ?string $reason = null,
         string $type = BookingChangeRequest::TYPE_CANCELLATION,
-        ?string $requestedDate = null
+        ?string $requestedDate = null,
+        ?string $refundMethod = null
     ): array {
         if (! in_array($type, BookingChangeRequest::TYPES, true)) {
             return $this->fail('This change type is not supported.', 'invalid_type');
@@ -96,6 +97,10 @@ class BookingChangeService
 
         $isReschedule = $type === BookingChangeRequest::TYPE_RESCHEDULE;
 
+        $refundMethod = $refundMethod === BookingChangeRequest::REFUND_METHOD_CREDIT
+            ? BookingChangeRequest::REFUND_METHOD_CREDIT
+            : BookingChangeRequest::REFUND_METHOD_TRANSFER;
+
         if (! $isReschedule) {
             $limit = (int) config('travelo.refund.max_cancellations_per_year', 3);
 
@@ -127,6 +132,9 @@ class BookingChangeService
             'original_booking_date' => $booking->booking_date?->toDateString(),
             'requested_date' => $targetDate?->toDateString(),
             'reason' => $this->cleanText($reason),
+            'refund_method' => $isReschedule
+                ? BookingChangeRequest::REFUND_METHOD_TRANSFER
+                : $refundMethod,
         ]);
 
         ActivityLog::log(
@@ -279,14 +287,42 @@ class BookingChangeService
             $locked->refund_percentage = $calculation['percentage'];
             $locked->refund_amount = $calculation['refund_amount'];
 
+            $isCreditRefund = $locked->refund_method === BookingChangeRequest::REFUND_METHOD_CREDIT
+                && $calculation['eligible'];
+
             $autoRefund = (bool) config('travelo.refund.auto_refund', false);
 
             if (! $calculation['eligible'] || $calculation['percentage'] === 0) {
                 $locked->refund_status = BookingChangeRequest::REFUND_NOT_APPLICABLE;
+            } elseif ($isCreditRefund) {
+                // Credit is worth 100% of what was paid, regardless of the day
+                // tier, and is issued immediately (no bank transfer step).
+                $locked->refund_percentage = 100;
+                $locked->refund_amount = round((float) $booking->total_price, 2);
+                $locked->refund_status = BookingChangeRequest::REFUND_REFUNDED;
+                $locked->refunded_at = now();
+                $locked->refund_note = 'Refunded as travel credit';
             } elseif ($autoRefund) {
                 $locked->refund_status = BookingChangeRequest::REFUND_PROCESSING;
             } else {
                 $locked->refund_status = BookingChangeRequest::REFUND_PENDING;
+            }
+
+            if ($isCreditRefund) {
+                $credits = app(RefundCreditService::class);
+
+                // Give back credit this booking had already spent, then issue
+                // the cancellation value as new credit.
+                $credits->restoreForBooking($booking);
+                $credit = $credits->issue(
+                    $booking->user()->firstOrFail(),
+                    (float) $locked->refund_amount,
+                    $booking,
+                    $locked,
+                    'Cancellation refund as travel credit'
+                );
+
+                $locked->refund_reference = $credit?->code;
             }
 
             ActivityLog::log(
@@ -317,8 +353,11 @@ class BookingChangeService
 
             return [
                 'ok' => true,
-                'message' => 'Cancellation approved. The booking is cancelled and the refund is marked '
-                    .($shouldAutoRefund ? 'processing' : 'pending').'.',
+                'message' => $locked->refund_method === BookingChangeRequest::REFUND_METHOD_CREDIT
+                    && $locked->refund_status === BookingChangeRequest::REFUND_REFUNDED
+                        ? 'Cancellation approved. The refund was issued as travel credit.'
+                        : 'Cancellation approved. The booking is cancelled and the refund is marked '
+                            .($shouldAutoRefund ? 'processing' : 'pending').'.',
                 'request' => $locked->fresh(['booking.tourPackage', 'user']),
                 'auto_refund' => $shouldAutoRefund,
             ];
@@ -338,6 +377,33 @@ class BookingChangeService
 
             if (! empty($result['auto_refund'])) {
                 ProcessAutoRefund::dispatch($result['request'])->onQueue('refunds');
+            }
+
+            // Credit is issued inside the approval transaction; tell the
+            // traveller with the same notification the manual path uses.
+            $credited = $result['request'];
+            if ($credited->refund_method === BookingChangeRequest::REFUND_METHOD_CREDIT
+                && $credited->refund_status === BookingChangeRequest::REFUND_REFUNDED
+                && $credited->booking !== null) {
+                try {
+                    app(PushNotificationService::class)->notifyRefundResult(
+                        $credited->booking,
+                        (float) $credited->refund_amount,
+                        true
+                    );
+
+                    app(TravelerMailer::class)->refundCompleted(
+                        $credited->booking,
+                        (float) $credited->refund_amount,
+                        $credited->refund_reference,
+                        $credited->refunded_at
+                    );
+                } catch (\Throwable $e) {
+                    Log::warning('Travel credit notification failed', [
+                        'change_request_id' => $credited->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
         }
 

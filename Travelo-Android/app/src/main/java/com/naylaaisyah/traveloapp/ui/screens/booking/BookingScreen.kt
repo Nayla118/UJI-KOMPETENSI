@@ -136,6 +136,7 @@ fun BookingScreen(
     var preparingDocuments by remember { mutableStateOf(false) }
     var pickerTarget by remember { mutableIntStateOf(-1) }
     var savedPrefillApplied by remember { mutableStateOf(false) }
+    var useCredit by remember { mutableStateOf(false) }
 
     val visitorForms = remember { mutableStateListOf(VisitorFormState()) }
 
@@ -161,6 +162,7 @@ fun BookingScreen(
     LaunchedEffect(tourPackageId) {
         val month = SimpleDateFormat("yyyy-MM", Locale.US).format(Calendar.getInstance().time)
         viewModel.loadPriceTiers(tourPackageId)
+        viewModel.loadCreditBalance()
         viewModel.loadAvailability(tourPackageId, month, peopleCount)
     }
 
@@ -604,6 +606,12 @@ fun BookingScreen(
                         totalPrice.toDouble()
                     }
                     val total = if (promoApplied) uiState.promoTotal else subtotal
+                    val creditApplied = if (useCredit) {
+                        minOf(uiState.creditBalance, total).coerceAtLeast(0.0)
+                    } else {
+                        0.0
+                    }
+                    val payable = (total - creditApplied).coerceAtLeast(0.0)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -709,6 +717,43 @@ fun BookingScreen(
                         )
                     }
 
+                    if (uiState.creditLoaded && uiState.creditBalance > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = useCredit,
+                                onCheckedChange = { checked ->
+                                    useCredit = checked
+                                    if (checked) {
+                                        promoInput = ""
+                                        viewModel.clearPromo()
+                                    }
+                                }
+                            )
+                            Text(
+                                text = "Use travel credit · " + formatRupiah(uiState.creditBalance.toInt()),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PlumInk
+                            )
+                        }
+                        if (useCredit && creditApplied > 0) {
+                            Text(
+                                text = "Credit applied: " + formatRupiah(creditApplied.toInt()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SageDeep
+                            )
+                        }
+                        Spacer(
+                            Modifier
+                                .padding(vertical = TraveloSpacing.sm)
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(PlumBorder)
+                        )
+                    }
+
                     Spacer(
                         Modifier
                             .padding(vertical = TraveloSpacing.sm)
@@ -728,7 +773,7 @@ fun BookingScreen(
                             color = PlumInk
                         )
                         TraveloPriceText(
-                            amount = total,
+                            amount = payable,
                             emphasized = true
                         )
                     }
@@ -832,6 +877,7 @@ fun BookingScreen(
                                 reuseSavedIdentityDocument = visitorForms.firstOrNull()
                                     ?.usingSavedDocument == true,
                                 promoCode = uiState.promoCode,
+                                useCredit = useCredit,
                                 adultCount = adults,
                                 childCount = children,
                                 infantCount = infants

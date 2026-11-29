@@ -42,6 +42,7 @@ class Booking extends Model
         'infant_count',
         'subtotal_amount',
         'discount_amount',
+        'credit_amount',
         'promo_code_id',
         'total_price',
         'payment_status',
@@ -58,6 +59,7 @@ class Booking extends Model
     protected $casts = [
         'subtotal_amount' => 'decimal:2',
         'discount_amount' => 'decimal:2',
+        'credit_amount' => 'decimal:2',
         'total_price' => 'decimal:2',
         'booking_date' => 'date',
         'payment_expires_at' => 'datetime',

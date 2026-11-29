@@ -5,6 +5,7 @@ import com.naylaaisyah.traveloapp.data.api.ApiService
 import com.naylaaisyah.traveloapp.data.models.WaitlistRequest
 import com.naylaaisyah.traveloapp.data.models.*
 import com.naylaaisyah.traveloapp.data.promo.PromoErrorMessages
+import com.naylaaisyah.traveloapp.data.ticket.OfflineTicketCodec
 import com.naylaaisyah.traveloapp.util.Resource
 import com.naylaaisyah.traveloapp.util.SessionManager
 import com.google.gson.JsonSyntaxException
@@ -489,6 +490,24 @@ class TraveloRepository @Inject constructor(
         }
     }
 
+    suspend fun getCredits(): Resource<CreditSummaryData> {
+        val token = sessionManager.authToken ?: return Resource.Error(Exception("No token"))
+        return try {
+            val response = apiService.getCredits("Bearer " + token)
+            val data = response.data
+            if (response.success && data != null) {
+                Resource.Success(data)
+            } else {
+                Resource.Error(
+                    Exception(response.message),
+                    response.message.ifBlank { "Couldn't load travel credit." }
+                )
+            }
+        } catch (e: Exception) {
+            Resource.Error(e, readableError(e, "Couldn't load travel credit."))
+        }
+    }
+
     suspend fun joinWaitlist(
         tourPackageId: Int,
         date: String,
@@ -671,6 +690,10 @@ class TraveloRepository @Inject constructor(
         return try {
             val response = apiService.getETicket("Bearer $token", bookingId)
             if (response.success && response.data != null) {
+                sessionManager.saveOfflineTicket(
+                    bookingId,
+                    OfflineTicketCodec.encode(response.data, bookingId, System.currentTimeMillis())
+                )
                 Resource.Success(response.data)
             } else {
                 Resource.Error(Exception(response.message), response.message.ifBlank {
@@ -678,7 +701,15 @@ class TraveloRepository @Inject constructor(
                 })
             }
         } catch (e: Exception) {
-            Resource.Error(e, readableError(e, "Couldn't load your e-ticket."))
+            // Network failure: fall back to the last ticket saved on this
+            // device. The server rejects a stale QR token, so a cached copy
+            // can never be used twice or after a reschedule.
+            val cached = OfflineTicketCodec.decode(sessionManager.loadOfflineTicket(bookingId))
+            if (OfflineTicketCodec.isUsable(cached, System.currentTimeMillis())) {
+                Resource.Success(cached!!.ticket)
+            } else {
+                Resource.Error(e, readableError(e, "Couldn't load your e-ticket."))
+            }
         }
     }
 

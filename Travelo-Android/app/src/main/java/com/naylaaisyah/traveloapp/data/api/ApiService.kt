@@ -151,6 +151,11 @@ interface ApiService {
         @Query("per_page") perPage: Int = 20
     ): ApiResponse<List<WishlistEntry>>
 
+    @GET("api/credits")
+    suspend fun getCredits(
+        @Header("Authorization") token: String
+    ): ApiResponse<CreditSummaryData>
+
     @POST("api/waitlist")
     suspend fun joinWaitlist(
         @Header("Authorization") token: String,

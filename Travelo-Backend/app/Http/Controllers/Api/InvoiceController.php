@@ -43,6 +43,20 @@ class InvoiceController extends Controller
     }
 
     /**
+     * Real PDF invoice (A4) for printing and email attachments.
+     */
+    public function pdf(Request $request, int $id): Response
+    {
+        $booking = $this->loadInvoiceableBooking($request, $id);
+
+        return response($this->invoices->renderPdf($booking), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$this->invoices->pdfFileName($booking).'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
      * Calendar file (.ics) so the visit lands in the traveller's calendar with
      * the meeting point, visit time and operator in the description.
      */

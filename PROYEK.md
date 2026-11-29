@@ -923,6 +923,7 @@ Agregat memakai `GROUP BY` di database (bukan N+1) dan indeks pelaporan. Payload
 | `activity_logs` | Audit trail aksi penting. |
 | `wishlists` | Favorit destinasi/paket per user. |
 | `waitlist_entries` | Permintaan notifikasi saat tanggal penuh kembali tersedia (tidak memesan kursi). |
+| `refund_credits` | Kredit refund (voucher) per user: nominal, sisa, masa berlaku, status. |
 | `promo_codes` | Kode promo dan aturannya. |
 | `promo_redemptions` | Riwayat pemakaian promo. |
 | `destination_user` | Pivot penugasan owner ke destinasi. |
@@ -1333,6 +1334,7 @@ Load more).
 | [`docs/laporan-kalender-2026-11-10.md`](docs/laporan-kalender-2026-11-10.md) | Laporan file kalender `.ics`. |
 | [`docs/laporan-bedah-log-2026-11-10.md`](docs/laporan-bedah-log-2026-11-10.md) | Hasil bedah log, queue, preflight, dan build. |
 | [`docs/laporan-kebijakan-refund-2026-11-10.md`](docs/laporan-kebijakan-refund-2026-11-10.md) | Kebijakan refund H-3 (100%/50%) dan batas 3 pembatalan per tahun. |
+| [`docs/laporan-gelombang-2-2026-11-10.md`](docs/laporan-gelombang-2-2026-11-10.md) | Invoice PDF, e-ticket offline, dan kredit refund. |
 
 ---
 

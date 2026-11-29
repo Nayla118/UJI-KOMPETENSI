@@ -6,14 +6,17 @@ use App\Exceptions\BookingUnavailableException;
 use App\Exceptions\PromoValidationException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MyReviewResource;
+use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\BookingChangeRequest;
 use App\Models\BookingVisitor;
 use App\Models\TourPackage;
+use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Services\AvailabilityService;
 use App\Services\MidtransService;
 use App\Services\PromoService;
+use App\Services\RefundCreditService;
 use App\Services\RefundPolicyService;
 use App\Services\ReviewService;
 use App\Services\SavedIdentityService;
@@ -36,7 +39,8 @@ class BookingController extends Controller
         protected AvailabilityService $availability,
         protected PromoService $promos,
         protected RefundPolicyService $refundPolicy,
-        protected TripPricingService $pricing
+        protected TripPricingService $pricing,
+        protected RefundCreditService $credits
     ) {}
 
     /**
@@ -234,6 +238,7 @@ class BookingController extends Controller
             'child_count' => 'sometimes|integer|min:0|max:50',
             'infant_count' => 'sometimes|integer|min:0|max:50',
             'promo_code' => 'nullable|string|max:64',
+            'use_credit' => 'sometimes|boolean',
             'visitors' => 'sometimes|array|min:1',
             'visitors.*.name' => 'required|string|min:2|max:100',
             'visitors.*.identity_type' => 'required|in:ktp,kia,student_card,other',
@@ -380,9 +385,20 @@ class BookingController extends Controller
         }
 
         $promoInput = trim((string) $request->input('promo_code', ''));
+        $useCredit = $request->boolean('use_credit');
+
+        if ($useCredit && $promoInput !== '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'A promo code and travel credit cannot be combined.',
+                'errors' => [
+                    'use_credit' => ['Remove the promo code to pay with travel credit.'],
+                ],
+            ], 422);
+        }
 
         try {
-            $booking = DB::transaction(function () use ($request, $visitors, $hasVisitors, $promoInput, $reuseSavedDocument, $savedIdentity, $adults, $children, $infants) {
+            $booking = DB::transaction(function () use ($request, $visitors, $hasVisitors, $promoInput, $reuseSavedDocument, $savedIdentity, $adults, $children, $infants, $useCredit) {
                 // Serialize bookings for this package. Without the row lock two
                 // simultaneous requests could both see the last seat as free.
                 $package = TourPackage::query()
@@ -403,6 +419,16 @@ class BookingController extends Controller
                     $children,
                     $infants
                 );
+
+                // Travel credit is applied before the booking row exists, but
+                // the consumption rolls back with the transaction on failure.
+                $creditUsed = 0.0;
+                $creditResult = ['used' => 0.0, 'credits' => []];
+
+                if ($useCredit) {
+                    $creditResult = $this->credits->consume($request->user(), $subtotal);
+                    $creditUsed = round((float) $creditResult['used'], 2);
+                }
                 $promo = null;
                 $discount = 0.0;
 
@@ -435,7 +461,7 @@ class BookingController extends Controller
 
                 // The final amount is always computed here, never supplied by
                 // the client, and can never be negative.
-                $total = round(max(0, $subtotal - $discount), 2);
+                $total = round(max(0, $subtotal - $discount - $creditUsed), 2);
 
                 $booking = Booking::create([
                     'user_id' => $request->user()->id,
@@ -447,6 +473,7 @@ class BookingController extends Controller
                     'infant_count' => $infants,
                     'subtotal_amount' => $subtotal,
                     'discount_amount' => $discount,
+                    'credit_amount' => $creditUsed,
                     'promo_code_id' => $promo?->id,
                     'total_price' => $total,
                     'payment_status' => 'pending',
@@ -462,6 +489,21 @@ class BookingController extends Controller
 
                 if ($promo !== null) {
                     $this->promos->redeem($promo, $request->user(), $booking, $discount);
+                }
+
+                if ($creditUsed > 0) {
+                    ActivityLog::log(
+                        'Travel credit applied to booking',
+                        Booking::class,
+                        $booking->id,
+                        User::class,
+                        $request->user()->id,
+                        [
+                            'amount' => $creditUsed,
+                            'credit_ids' => $creditResult['credits'],
+                            'total_paid' => $total,
+                        ]
+                    );
                 }
 
                 // A successful booking resolves any waitlist entry for the
@@ -672,6 +714,7 @@ class BookingController extends Controller
                 'tour_title' => $booking->tourPackage?->title,
                 'booking_date' => $booking->booking_date?->toDateString(),
                 'people_count' => $booking->people_count,
+                'credit_amount' => (float) $booking->credit_amount,
                 'adult_count' => (int) $booking->adult_count,
                 'child_count' => (int) $booking->child_count,
                 'infant_count' => (int) $booking->infant_count,
@@ -754,6 +797,7 @@ class BookingController extends Controller
                 'payment_status' => $state['payment_status'],
                 'booking_status' => $state['booking_status'],
                 'people_count' => $booking->people_count,
+                'credit_amount' => (float) $booking->credit_amount,
                 'adult_count' => (int) $booking->adult_count,
                 'child_count' => (int) $booking->child_count,
                 'infant_count' => (int) $booking->infant_count,

@@ -57,6 +57,8 @@ data class BookingUiState(
     val waitlistLoading: Boolean = false,
     val waitlistMessage: String? = null,
     val waitlistError: String? = null,
+    val creditBalance: Double = 0.0,
+    val creditLoaded: Boolean = false,
     val error: String? = null
 )
 
@@ -86,6 +88,7 @@ class BookingViewModel @Inject constructor(
     // (or a preview the user already cleared).
     private var promoRequestSeq = 0
     private var priceTiersLoaded = false
+    private var creditRequested = false
 
     init {
         _uiState.value = BookingUiState(bookerName = sessionManager.userName.orEmpty())
@@ -145,6 +148,29 @@ class BookingViewModel @Inject constructor(
                         waitlistLoading = false,
                         waitlistError = result.message.ifBlank { "Could not join the waitlist." }
                     )
+                }
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    /** Travel credit balance, shown as an optional payment method. */
+    fun loadCreditBalance() {
+        if (creditRequested) return
+        creditRequested = true
+
+        viewModelScope.launch {
+            when (val result = repository.getCredits()) {
+                is Resource.Success<*> -> {
+                    val data = result.data
+                        as? com.naylaaisyah.traveloapp.data.models.CreditSummaryData
+                    _uiState.value = _uiState.value.copy(
+                        creditBalance = data?.balance ?: 0.0,
+                        creditLoaded = true
+                    )
+                }
+                is Resource.Error<*> -> {
+                    creditRequested = false
                 }
                 is Resource.Loading -> Unit
             }
@@ -324,7 +350,8 @@ class BookingViewModel @Inject constructor(
         promoCode: String? = null,
         adultCount: Int? = null,
         childCount: Int? = null,
-        infantCount: Int? = null
+        infantCount: Int? = null,
+        useCredit: Boolean = false
     ) {
         val userId = sessionManager.userId
         val token = sessionManager.authToken
@@ -373,6 +400,7 @@ class BookingViewModel @Inject constructor(
             adultCount = adultCount,
             childCount = childCount,
             infantCount = infantCount,
+            useCredit = if (useCredit) true else null,
             bookingDate = bookingDate,
             promoCode = promoCode?.trim()?.takeIf { it.isNotEmpty() },
             specialRequests = specialRequests?.trim()?.takeIf { it.isNotEmpty() },

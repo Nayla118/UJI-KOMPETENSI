@@ -274,6 +274,8 @@ data class Booking(
     val ticketUsageStatus: String = "unused",
     @SerializedName("ticket_used_at")
     val ticketUsedAt: String? = null,
+    @SerializedName("credit_amount")
+    val creditAmount: Double = 0.0,
     @SerializedName("booking_date")
     val bookingDate: String,
     // Laravel snake-cases loaded relations, so the API key is `tour_package`.
@@ -684,6 +686,8 @@ data class BookingRequest(
     val childCount: Int? = null,
     @SerializedName("infant_count")
     val infantCount: Int? = null,
+    @SerializedName("use_credit")
+    val useCredit: Boolean? = null,
     @SerializedName("booking_date")
     val bookingDate: String,
     @SerializedName("promo_code")
@@ -915,6 +919,23 @@ data class PaymentRequest(
 )
 
 // API Response Wrapper
+data class CreditSummaryData(
+    val balance: Double = 0.0,
+    @SerializedName("valid_months")
+    val validMonths: Int = 6,
+    val credits: List<CreditLine> = emptyList()
+)
+
+data class CreditLine(
+    val id: Int = 0,
+    val code: String? = null,
+    val amount: Double = 0.0,
+    @SerializedName("remaining_amount")
+    val remainingAmount: Double = 0.0,
+    @SerializedName("expires_at")
+    val expiresAt: String? = null
+)
+
 data class WaitlistRequest(
     @SerializedName("tour_package_id")
     val tourPackageId: Int,

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Payment;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
 
 /**
@@ -126,6 +127,23 @@ class InvoiceService
             'invoice' => $this->forBooking($booking),
             'ticket' => $this->ticketFor($booking),
         ])->render();
+    }
+
+    /**
+     * Real PDF for email attachments and printing. Dompdf renders the same
+     * HTML template, so the printed and downloaded documents never diverge.
+     */
+    public function renderPdf(Booking $booking): string
+    {
+        return Pdf::loadHTML($this->renderHtml($booking))
+            ->setPaper('a4')
+            ->setOption('isRemoteEnabled', false)
+            ->output();
+    }
+
+    public function pdfFileName(Booking $booking): string
+    {
+        return 'invoice-'.$this->invoiceNumber($booking).'.pdf';
     }
 
     /**

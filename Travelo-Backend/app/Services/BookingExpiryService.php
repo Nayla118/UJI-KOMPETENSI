@@ -109,6 +109,11 @@ class BookingExpiryService
                 'booking_status' => 'cancelled',
             ]);
 
+            // An expired booking must not swallow travel credit the traveller
+            // had spent on it.
+            app(RefundCreditService::class)
+                ->restoreForBooking($booking, 'Booking payment expired');
+
             ActivityLog::log(
                 'Booking payment expired',
                 Booking::class,

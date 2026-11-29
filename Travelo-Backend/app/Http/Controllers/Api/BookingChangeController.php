@@ -47,6 +47,7 @@ class BookingChangeController extends Controller
                 'date_format:Y-m-d',
                 Rule::requiredIf(fn () => $request->input('type') === BookingChangeRequest::TYPE_RESCHEDULE),
             ],
+            'refund_method' => ['nullable', Rule::in(BookingChangeRequest::REFUND_METHODS)],
         ]);
 
         if ($validator->fails()) {
@@ -69,7 +70,8 @@ class BookingChangeController extends Controller
             $request->user(),
             $validated['reason'] ?? null,
             $validated['type'] ?? BookingChangeRequest::TYPE_CANCELLATION,
-            $validated['requested_date'] ?? null
+            $validated['requested_date'] ?? null,
+            $validated['refund_method'] ?? null
         );
 
         if (! $result['ok']) {

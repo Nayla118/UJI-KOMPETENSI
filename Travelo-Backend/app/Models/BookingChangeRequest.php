@@ -36,6 +36,15 @@ class BookingChangeRequest extends Model
 
     public const REFUND_FAILED = 'failed';
 
+    public const REFUND_METHOD_TRANSFER = 'transfer';
+
+    public const REFUND_METHOD_CREDIT = 'credit';
+
+    public const REFUND_METHODS = [
+        self::REFUND_METHOD_TRANSFER,
+        self::REFUND_METHOD_CREDIT,
+    ];
+
     public const REFUND_STATUSES = [
         self::REFUND_NOT_APPLICABLE,
         self::REFUND_PENDING,
@@ -68,6 +77,7 @@ class BookingChangeRequest extends Model
         'reviewed_by',
         'reviewed_at',
         'refund_status',
+        'refund_method',
         'refund_percentage',
         'refund_amount',
         'refund_reference',

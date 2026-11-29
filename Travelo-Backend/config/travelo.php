@@ -79,6 +79,10 @@ return [
         // not consume the quota. Set to 0 to disable the cap.
         'max_cancellations_per_year' => (int) env('TRAVELO_MAX_CANCELLATIONS_PER_YEAR', 3),
 
+        // Travel credit is an alternative to a bank transfer: 100% of the
+        // amount paid, valid for this many months, spendable on any package.
+        'credit_valid_months' => (int) env('TRAVELO_CREDIT_VALID_MONTHS', 6),
+
         // Grace window: a cancellation requested within this many hours of the
         // payment being confirmed is refunded in full, regardless of the day
         // tiers above. This protects travellers who book a last-minute trip and
