@@ -68,6 +68,7 @@ import com.naylaaisyah.traveloapp.data.models.Booking
 import com.naylaaisyah.traveloapp.data.models.BookingChangeRequest
 import com.naylaaisyah.traveloapp.data.models.PaymentOutcome
 import com.naylaaisyah.traveloapp.data.models.canRequestCancellation
+import com.naylaaisyah.traveloapp.data.models.canRequestReschedule
 import com.naylaaisyah.traveloapp.data.models.paymentOutcome
 import com.naylaaisyah.traveloapp.data.models.safeTitle
 import com.naylaaisyah.traveloapp.data.payments.PaymentCountdown
@@ -138,6 +139,7 @@ fun MyBookingsScreen(
     // Only one change-request dialog can be open at a time. The request itself
     // is advisory until an admin approves it.
     var cancellationTarget by remember { mutableStateOf<Booking?>(null) }
+    var rescheduleTarget by remember { mutableStateOf<Booking?>(null) }
 
     // Used/expired tickets are no longer active bookings: they move to Ticket
     // history and their e-ticket action disappears from this list.
@@ -350,6 +352,9 @@ fun MyBookingsScreen(
                                 },
                                 onRequestCancellation = {
                                     cancellationTarget = booking
+                                },
+                                onRequestReschedule = {
+                                    rescheduleTarget = booking
                                 }
                             )
                         }
@@ -406,6 +411,18 @@ fun MyBookingsScreen(
             }
         )
     }
+
+    rescheduleTarget?.let { booking ->
+        RescheduleRequestDialog(
+            booking = booking,
+            isSubmitting = uiState.changeRequestInFlight,
+            onDismiss = { if (!uiState.changeRequestInFlight) rescheduleTarget = null },
+            onConfirm = { requestedDate, reason ->
+                viewModel.requestReschedule(booking.id, requestedDate, reason)
+                rescheduleTarget = null
+            }
+        )
+    }
 }
 
 @Composable
@@ -417,7 +434,8 @@ private fun BookingCard(
     onViewTicket: () -> Unit,
     onDownloadInvoice: () -> Unit,
     onCompleteDocuments: () -> Unit,
-    onRequestCancellation: () -> Unit
+    onRequestCancellation: () -> Unit,
+    onRequestReschedule: () -> Unit
 ) {
     val outcome = booking.paymentOutcome()
     val isPaid = outcome == PaymentOutcome.SUCCESS
@@ -498,14 +516,24 @@ private fun BookingCard(
             ChangeRequestNotice(request = request)
         }
 
-        if (booking.canRequestCancellation()) {
+        if (booking.canRequestCancellation() || booking.canRequestReschedule()) {
             Spacer(Modifier.height(TraveloSpacing.sm))
-            TraveloButton(
-                text = "Cancel booking",
-                onClick = onRequestCancellation,
-                variant = TraveloButtonVariant.Ghost,
-                size = TraveloButtonSize.Medium
-            )
+            if (booking.canRequestReschedule()) {
+                TraveloButton(
+                    text = "Change date",
+                    onClick = onRequestReschedule,
+                    variant = TraveloButtonVariant.Ghost,
+                    size = TraveloButtonSize.Medium
+                )
+            }
+            if (booking.canRequestCancellation()) {
+                TraveloButton(
+                    text = "Cancel booking",
+                    onClick = onRequestCancellation,
+                    variant = TraveloButtonVariant.Ghost,
+                    size = TraveloButtonSize.Medium
+                )
+            }
         }
 
         Divider(
@@ -714,15 +742,25 @@ private fun BookingMeta(icon: ImageVector, text: String) {
 
 @Composable
 private fun ChangeRequestNotice(request: BookingChangeRequest) {
+    val label = if (request.isReschedule) "Date change" else "Cancellation"
+
     val (title, tint, content) = when (request.status) {
         BookingChangeRequest.STATUS_PENDING ->
-            Triple("Cancellation pending review", WarningTint, WarningDeep)
+            Triple("$label pending review", WarningTint, WarningDeep)
         BookingChangeRequest.STATUS_APPROVED ->
-            Triple("Cancellation approved", SageTint, SageDeep)
+            Triple("$label approved", SageTint, SageDeep)
         BookingChangeRequest.STATUS_REJECTED ->
-            Triple("Cancellation declined", DangerTint, DangerDeep)
+            Triple("$label declined", DangerTint, DangerDeep)
         else ->
-            Triple("Cancellation ${request.status}", WarningTint, WarningDeep)
+            Triple("$label ${request.status}", WarningTint, WarningDeep)
+    }
+
+    val newDateLine = request.requestedDate?.takeIf { request.isReschedule }?.let { date ->
+        if (request.status == BookingChangeRequest.STATUS_REJECTED) {
+            "Requested: ${formatDisplayDate(date)}"
+        } else {
+            "New date: ${formatDisplayDate(date)}"
+        }
     }
 
     val adminNote = request.adminNote?.takeIf { it.isNotBlank() }.let { note ->
@@ -744,6 +782,14 @@ private fun ChangeRequestNotice(request: BookingChangeRequest) {
                 style = MaterialTheme.typography.labelLarge,
                 color = content
             )
+            newDateLine?.let {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PlumMuted
+                )
+            }
             adminNote?.let {
                 Spacer(Modifier.height(2.dp))
                 Text(

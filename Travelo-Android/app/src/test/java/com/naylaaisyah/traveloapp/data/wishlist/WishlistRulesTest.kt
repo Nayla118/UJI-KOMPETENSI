@@ -133,6 +133,39 @@ class WishlistRulesTest {
         assertFalse(state.isWishlisted(asPackage, serverValue = false))
     }
 
+    // ---------- Pagination ----------
+
+    @Test
+    fun `a new page is appended in server order`() {
+        val first = listOf(entry(1, WishlistTypes.DESTINATION, 10))
+        val second = listOf(entry(2, WishlistTypes.DESTINATION, 11))
+
+        assertEquals(first + second, mergeWishlistPage(first, second))
+    }
+
+    @Test
+    fun `rows that shifted between pages are not duplicated`() {
+        val first = listOf(
+            entry(1, WishlistTypes.DESTINATION, 10),
+            entry(2, WishlistTypes.DESTINATION, 11)
+        )
+        val second = listOf(
+            entry(2, WishlistTypes.DESTINATION, 11),
+            entry(3, WishlistTypes.DESTINATION, 12)
+        )
+
+        val merged = mergeWishlistPage(first, second)
+
+        assertEquals(listOf(1, 2, 3), merged.map { it.id })
+    }
+
+    @Test
+    fun `an empty page keeps the current list unchanged`() {
+        val first = listOf(entry(1, WishlistTypes.TOUR_PACKAGE, 10))
+
+        assertEquals(first, mergeWishlistPage(first, emptyList()))
+    }
+
     private fun entry(id: Int, type: String, itemId: Int) = WishlistEntry(
         id = id,
         itemType = type,

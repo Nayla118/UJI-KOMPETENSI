@@ -92,4 +92,25 @@ class BookingChangeEligibilityTest {
         assertEquals("No refund", label("not_applicable"))
         assertEquals("Failed", label("failed"))
     }
+
+    @Test
+    fun `a date change is offered under the same conditions as a cancellation`() {
+        assertTrue(booking().canRequestReschedule())
+        assertFalse(booking(status = "pending").canRequestReschedule())
+        assertFalse(booking(paymentStatus = "pending").canRequestReschedule())
+        assertFalse(booking(ticketUsageStatus = "used").canRequestReschedule())
+        assertFalse(booking(latestChangeRequest = pendingRequest()).canRequestReschedule())
+    }
+
+    @Test
+    fun `reschedule helpers identify the type and carry the new date`() {
+        val reschedule = pendingRequest().copy(
+            type = BookingChangeRequest.TYPE_RESCHEDULE,
+            requestedDate = "2026-12-01"
+        )
+
+        assertTrue(reschedule.isReschedule)
+        assertFalse(reschedule.isCancellation)
+        assertEquals("2026-12-01", reschedule.requestedDate)
+    }
 }

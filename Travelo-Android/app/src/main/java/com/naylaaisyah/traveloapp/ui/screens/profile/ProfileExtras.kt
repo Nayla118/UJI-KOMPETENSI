@@ -49,12 +49,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.naylaaisyah.traveloapp.BuildConfig
 import com.naylaaisyah.traveloapp.data.models.Booking
 import com.naylaaisyah.traveloapp.data.models.SavedIdentity
 import com.naylaaisyah.traveloapp.ui.components.TraveloButton
+import com.naylaaisyah.traveloapp.ui.components.TraveloButtonSize
 import com.naylaaisyah.traveloapp.ui.components.TraveloButtonVariant
 import com.naylaaisyah.traveloapp.ui.components.TraveloCard
 import com.naylaaisyah.traveloapp.ui.components.TraveloImage
@@ -72,6 +74,7 @@ import com.naylaaisyah.traveloapp.ui.theme.SageTint
 import com.naylaaisyah.traveloapp.ui.theme.SurfaceWhite
 import com.naylaaisyah.traveloapp.ui.theme.TraveloSpacing
 import com.naylaaisyah.traveloapp.ui.theme.VanillaCream
+import com.naylaaisyah.traveloapp.util.LegalLinks
 import com.naylaaisyah.traveloapp.util.formatDisplayDate
 
 @Composable
@@ -491,6 +494,7 @@ internal fun PrivacyDataSheet(
 @Composable
 internal fun HelpSupportSheet(onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -547,6 +551,22 @@ internal fun HelpSupportSheet(onDismiss: () -> Unit) {
                 icon = Icons.Outlined.Shield,
                 title = "Identity documents",
                 body = "Documents are private and reviewed by an admin. Uploading a document does not mark it verified automatically. You can review saved identity details in Privacy & data."
+            )
+
+            Spacer(Modifier.height(TraveloSpacing.lg))
+
+            TraveloButton(
+                text = "Terms & conditions",
+                onClick = { LegalLinks.open(context, LegalLinks.terms()) },
+                variant = TraveloButtonVariant.Secondary,
+                size = TraveloButtonSize.Medium
+            )
+            Spacer(Modifier.height(TraveloSpacing.xs))
+            TraveloButton(
+                text = "Privacy policy",
+                onClick = { LegalLinks.open(context, LegalLinks.privacy()) },
+                variant = TraveloButtonVariant.Secondary,
+                size = TraveloButtonSize.Medium
             )
 
             Spacer(Modifier.height(TraveloSpacing.lg))

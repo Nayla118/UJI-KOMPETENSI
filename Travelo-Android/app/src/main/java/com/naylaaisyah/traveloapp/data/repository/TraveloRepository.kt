@@ -761,13 +761,48 @@ class TraveloRepository @Inject constructor(
         bookingId: Int,
         reason: String? = null
     ): Resource<BookingChangeRequest> {
+        return requestBookingChange(
+            token = token,
+            bookingId = bookingId,
+            type = BookingChangeRequest.TYPE_CANCELLATION,
+            reason = reason
+        )
+    }
+
+    /**
+     * Ask an admin to move the booking to [requestedDate] (yyyy-MM-dd). The
+     * original date stays in place until the request is approved.
+     */
+    suspend fun requestBookingReschedule(
+        token: String,
+        bookingId: Int,
+        requestedDate: String,
+        reason: String? = null
+    ): Resource<BookingChangeRequest> {
+        return requestBookingChange(
+            token = token,
+            bookingId = bookingId,
+            type = BookingChangeRequest.TYPE_RESCHEDULE,
+            reason = reason,
+            requestedDate = requestedDate
+        )
+    }
+
+    private suspend fun requestBookingChange(
+        token: String,
+        bookingId: Int,
+        type: String,
+        reason: String? = null,
+        requestedDate: String? = null
+    ): Resource<BookingChangeRequest> {
         return try {
             val response = apiService.requestBookingChange(
                 "Bearer $token",
                 bookingId,
                 BookingChangeRequestInput(
-                    type = BookingChangeRequest.TYPE_CANCELLATION,
-                    reason = reason?.trim()?.takeIf { it.isNotEmpty() }
+                    type = type,
+                    reason = reason?.trim()?.takeIf { it.isNotEmpty() },
+                    requestedDate = requestedDate
                 )
             )
             val data = response.data

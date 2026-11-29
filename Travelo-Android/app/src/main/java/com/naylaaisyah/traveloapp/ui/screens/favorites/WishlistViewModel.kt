@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.naylaaisyah.traveloapp.data.models.WishlistEntry
 import com.naylaaisyah.traveloapp.data.models.WishlistTypes
+import com.naylaaisyah.traveloapp.data.repository.WishlistPage
 import com.naylaaisyah.traveloapp.data.repository.WishlistRepository
 import com.naylaaisyah.traveloapp.data.wishlist.WishlistStore
 import com.naylaaisyah.traveloapp.data.wishlist.WishlistToggleResult
 import com.naylaaisyah.traveloapp.data.wishlist.WishlistToggleState
+import com.naylaaisyah.traveloapp.data.wishlist.mergeWishlistPage
 import com.naylaaisyah.traveloapp.util.Resource
 import com.naylaaisyah.traveloapp.util.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,7 +26,15 @@ data class FavoritesUiState(
     val destinationEntries: List<WishlistEntry> = emptyList(),
     val packageEntries: List<WishlistEntry> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    // Incremental pagination: each tab pages independently so one large list
+    // does not hold the other back.
+    val destinationPage: Int = 1,
+    val packagePage: Int = 1,
+    val destinationHasMore: Boolean = false,
+    val packageHasMore: Boolean = false,
+    val isLoadingMoreDestinations: Boolean = false,
+    val isLoadingMorePackages: Boolean = false
 ) {
     val isEmpty: Boolean
         get() = destinationEntries.isEmpty() && packageEntries.isEmpty()
@@ -69,12 +79,14 @@ class WishlistViewModel @Inject constructor(
             val destinations = repository.getWishlist(
                 token = token,
                 type = WishlistTypes.DESTINATION,
-                perPage = 50
+                page = 1,
+                perPage = PAGE_SIZE
             )
             val packages = repository.getWishlist(
                 token = token,
                 type = WishlistTypes.TOUR_PACKAGE,
-                perPage = 50
+                page = 1,
+                perPage = PAGE_SIZE
             )
 
             val error = when {
@@ -83,14 +95,103 @@ class WishlistViewModel @Inject constructor(
                 else -> null
             }
 
+            val destinationPage = (destinations as? Resource.Success<WishlistPage>)?.data
+            val packagePage = (packages as? Resource.Success<WishlistPage>)?.data
+
             _favorites.value = FavoritesUiState(
-                destinationEntries = (destinations as? Resource.Success<List<WishlistEntry>>)
-                    ?.data.orEmpty(),
-                packageEntries = (packages as? Resource.Success<List<WishlistEntry>>)
-                    ?.data.orEmpty(),
+                destinationEntries = destinationPage?.items.orEmpty(),
+                packageEntries = packagePage?.items.orEmpty(),
                 isLoading = false,
-                error = error
+                error = error,
+                destinationPage = 1,
+                packagePage = 1,
+                destinationHasMore = destinationPage?.hasMore == true,
+                packageHasMore = packagePage?.hasMore == true
             )
+        }
+    }
+
+    /** Appends the next destination page; no-op while loading or at the end. */
+    fun loadMoreDestinations() {
+        val state = _favorites.value
+
+        if (state.isLoadingMoreDestinations || !state.destinationHasMore) return
+
+        val token = sessionManager.authToken?.takeIf { it.isNotBlank() } ?: return
+
+        viewModelScope.launch {
+            _favorites.value = state.copy(isLoadingMoreDestinations = true)
+
+            when (val result = repository.getWishlist(
+                token = token,
+                type = WishlistTypes.DESTINATION,
+                page = state.destinationPage + 1,
+                perPage = PAGE_SIZE
+            )) {
+                is Resource.Success -> {
+                    val page = result.data!!
+                    _favorites.value = _favorites.value.copy(
+                        destinationEntries = mergeWishlistPage(
+                            _favorites.value.destinationEntries,
+                            page.items
+                        ),
+                        destinationPage = state.destinationPage + 1,
+                        destinationHasMore = page.hasMore,
+                        isLoadingMoreDestinations = false
+                    )
+                }
+                is Resource.Error -> {
+                    _favorites.value = _favorites.value.copy(
+                        isLoadingMoreDestinations = false,
+                        error = result.message
+                    )
+                }
+                else -> {
+                    _favorites.value = _favorites.value.copy(isLoadingMoreDestinations = false)
+                }
+            }
+        }
+    }
+
+    /** Appends the next tour-package page; no-op while loading or at the end. */
+    fun loadMorePackages() {
+        val state = _favorites.value
+
+        if (state.isLoadingMorePackages || !state.packageHasMore) return
+
+        val token = sessionManager.authToken?.takeIf { it.isNotBlank() } ?: return
+
+        viewModelScope.launch {
+            _favorites.value = state.copy(isLoadingMorePackages = true)
+
+            when (val result = repository.getWishlist(
+                token = token,
+                type = WishlistTypes.TOUR_PACKAGE,
+                page = state.packagePage + 1,
+                perPage = PAGE_SIZE
+            )) {
+                is Resource.Success -> {
+                    val page = result.data!!
+                    _favorites.value = _favorites.value.copy(
+                        packageEntries = mergeWishlistPage(
+                            _favorites.value.packageEntries,
+                            page.items
+                        ),
+                        packagePage = state.packagePage + 1,
+                        packageHasMore = page.hasMore,
+                        isLoadingMorePackages = false
+                    )
+                }
+                is Resource.Error -> {
+                    _favorites.value = _favorites.value.copy(
+                        isLoadingMorePackages = false,
+                        error = result.message
+                    )
+                }
+                else -> {
+                    _favorites.value = _favorites.value.copy(isLoadingMorePackages = false)
+                }
+            }
         }
     }
 
@@ -131,5 +232,9 @@ class WishlistViewModel @Inject constructor(
 
     fun clearError() {
         _favorites.value = _favorites.value.copy(error = null)
+    }
+
+    private companion object {
+        const val PAGE_SIZE = 20
     }
 }

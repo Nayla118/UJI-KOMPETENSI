@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -57,6 +59,7 @@ import com.naylaaisyah.traveloapp.ui.theme.Gray400
 import com.naylaaisyah.traveloapp.ui.theme.PlumMuted
 import com.naylaaisyah.traveloapp.ui.theme.Rosewood
 import com.naylaaisyah.traveloapp.ui.theme.TraveloSpacing
+import com.naylaaisyah.traveloapp.util.LegalLinks
 
 @Composable
 fun RegisterScreen(
@@ -73,6 +76,8 @@ fun RegisterScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
     var termsAccepted by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
 
     val emailFocus = remember { FocusRequester() }
     val passwordFocus = remember { FocusRequester() }
@@ -324,6 +329,28 @@ fun RegisterScreen(
                     color = PlumMuted,
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            // The documents must be readable before consenting.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = { LegalLinks.open(context, LegalLinks.terms()) }) {
+                    Text(
+                        text = "Read terms",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Rosewood
+                    )
+                }
+                Text(text = "·", color = PlumMuted, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { LegalLinks.open(context, LegalLinks.privacy()) }) {
+                    Text(
+                        text = "Privacy policy",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Rosewood
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))

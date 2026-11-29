@@ -10,6 +10,12 @@ import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** One page of favourites plus whether another page exists. */
+data class WishlistPage(
+    val items: List<WishlistEntry>,
+    val hasMore: Boolean
+)
+
 /**
  * Wishlist calls. Every request is authenticated and scoped to the current
  * traveller; the backend decides which rows exist and enforces ownership.
@@ -23,7 +29,7 @@ class WishlistRepository @Inject constructor(
         type: String? = null,
         page: Int = 1,
         perPage: Int = 20
-    ): Resource<List<WishlistEntry>> {
+    ): Resource<WishlistPage> {
         return try {
             val response = apiService.getWishlist(
                 token = "Bearer $token",
@@ -33,7 +39,13 @@ class WishlistRepository @Inject constructor(
             )
             val data = response.data
             if (response.success && data != null) {
-                Resource.Success(data)
+                val meta = response.meta
+                // Fall back to "a full page probably has more" when the server
+                // omits meta, so older backends still paginate.
+                val hasMore = meta?.let { it.currentPage < it.lastPage }
+                    ?: (data.size == perPage)
+
+                Resource.Success(WishlistPage(items = data, hasMore = hasMore))
             } else {
                 val message = response.message.ifBlank { "Couldn't load your favorites." }
                 Resource.Error(Exception(message), message)

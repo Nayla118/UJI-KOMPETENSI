@@ -41,6 +41,9 @@ import com.naylaaisyah.traveloapp.data.models.WishlistEntry
 import com.naylaaisyah.traveloapp.data.models.WishlistTypes
 import com.naylaaisyah.traveloapp.data.wishlist.WishlistKey
 import com.naylaaisyah.traveloapp.ui.components.TraveloCard
+import com.naylaaisyah.traveloapp.ui.components.TraveloButton
+import com.naylaaisyah.traveloapp.ui.components.TraveloButtonSize
+import com.naylaaisyah.traveloapp.ui.components.TraveloButtonVariant
 import com.naylaaisyah.traveloapp.ui.components.TraveloChip
 import com.naylaaisyah.traveloapp.ui.components.TraveloEmptyState
 import com.naylaaisyah.traveloapp.ui.components.TraveloErrorState
@@ -89,6 +92,18 @@ fun FavoritesScreen(
         uiState.destinationEntries
     } else {
         uiState.packageEntries
+    }
+
+    val hasMore = if (selectedTab == WishlistTypes.DESTINATION) {
+        uiState.destinationHasMore
+    } else {
+        uiState.packageHasMore
+    }
+
+    val isLoadingMore = if (selectedTab == WishlistTypes.DESTINATION) {
+        uiState.isLoadingMoreDestinations
+    } else {
+        uiState.isLoadingMorePackages
     }
 
     Scaffold(
@@ -197,6 +212,25 @@ fun FavoritesScreen(
                                 },
                                 onRemove = { viewModel.remove(entry) }
                             )
+                        }
+
+                        if (hasMore) {
+                            item(key = "load-more") {
+                                TraveloButton(
+                                    text = "Load more",
+                                    onClick = {
+                                        if (selectedTab == WishlistTypes.DESTINATION) {
+                                            viewModel.loadMoreDestinations()
+                                        } else {
+                                            viewModel.loadMorePackages()
+                                        }
+                                    },
+                                    variant = TraveloButtonVariant.Secondary,
+                                    size = TraveloButtonSize.Medium,
+                                    enabled = !isLoadingMore,
+                                    loading = isLoadingMore
+                                )
+                            }
                         }
                     }
                 }

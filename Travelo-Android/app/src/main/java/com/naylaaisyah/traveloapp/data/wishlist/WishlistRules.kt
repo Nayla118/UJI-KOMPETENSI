@@ -70,3 +70,23 @@ fun List<WishlistEntry>.wishlistKeys(): Set<WishlistKey> =
 fun WishlistEntry.isDestination(): Boolean = itemType == WishlistTypes.DESTINATION
 
 fun WishlistEntry.isTourPackage(): Boolean = itemType == WishlistTypes.TOUR_PACKAGE
+
+/**
+ * Appends one page without duplicating rows.
+ *
+ * A wishlist row can move between pages while the traveller pages through it
+ * (a newer favourite pushes everything down), so the same id may arrive twice.
+ * Keeping the first occurrence preserves the visible order and keeps LazyColumn
+ * keys unique.
+ */
+fun mergeWishlistPage(
+    existing: List<WishlistEntry>,
+    incoming: List<WishlistEntry>
+): List<WishlistEntry> {
+    if (incoming.isEmpty()) return existing
+
+    val seen = existing.mapTo(HashSet()) { it.id }
+    val appended = incoming.filter { seen.add(it.id) }
+
+    return if (appended.isEmpty()) existing else existing + appended
+}

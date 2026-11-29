@@ -307,8 +307,9 @@ data class PromoValidateRequest(
 )
 
 /**
- * A traveller-initiated cancellation request. `status` is the source of truth
- * for whether the booking has actually changed.
+ * A traveller-initiated change request (cancellation or reschedule).
+ * `status` is the source of truth for whether the booking has actually
+ * changed.
  */
 data class BookingChangeRequest(
     val id: Int,
@@ -318,6 +319,9 @@ data class BookingChangeRequest(
     val status: String,
     @SerializedName("original_booking_date")
     val originalBookingDate: String? = null,
+    // Target visit date. Only filled for reschedule requests.
+    @SerializedName("requested_date")
+    val requestedDate: String? = null,
     val reason: String? = null,
     @SerializedName("admin_note")
     val adminNote: String? = null,
@@ -344,6 +348,9 @@ data class BookingChangeRequest(
     val isCancellation: Boolean
         get() = type == TYPE_CANCELLATION
 
+    val isReschedule: Boolean
+        get() = type == TYPE_RESCHEDULE
+
     fun refundStatusLabel(): String {
         return when (refundStatus) {
             "not_applicable" -> "No refund"
@@ -357,6 +364,7 @@ data class BookingChangeRequest(
 
     companion object {
         const val TYPE_CANCELLATION = "cancellation"
+        const val TYPE_RESCHEDULE = "reschedule"
 
         const val STATUS_PENDING = "pending"
         const val STATUS_APPROVED = "approved"
@@ -367,7 +375,9 @@ data class BookingChangeRequest(
 
 data class BookingChangeRequestInput(
     val type: String,
-    val reason: String? = null
+    val reason: String? = null,
+    @SerializedName("requested_date")
+    val requestedDate: String? = null
 )
 
 /**
@@ -798,6 +808,19 @@ fun Booking.paymentOutcome(): PaymentOutcome {
  * including the visit date, before accepting a request.
  */
 fun Booking.canRequestCancellation(): Boolean {
+    return isChangeEligible()
+}
+
+/**
+ * A date change follows the same preconditions as a cancellation: paid,
+ * confirmed, unused ticket, nothing already waiting for review. The backend
+ * additionally checks the notice window and seats on the new date.
+ */
+fun Booking.canRequestReschedule(): Boolean {
+    return isChangeEligible()
+}
+
+private fun Booking.isChangeEligible(): Boolean {
     return paymentStatus?.lowercase() == "paid" &&
         status.lowercase() == "confirmed" &&
         ticketUsageStatus.lowercase() == "unused" &&

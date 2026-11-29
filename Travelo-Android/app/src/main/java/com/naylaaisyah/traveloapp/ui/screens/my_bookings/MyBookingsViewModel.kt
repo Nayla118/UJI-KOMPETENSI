@@ -206,6 +206,55 @@ class MyBookingsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Ask an admin to move the booking to [requestedDate] (yyyy-MM-dd). The
+     * booking keeps its original date until the request is approved, so the
+     * list is only refreshed to show the pending badge.
+     */
+    fun requestReschedule(bookingId: Int, requestedDate: String, reason: String?) {
+        if (_uiState.value.changeRequestInFlight) return
+
+        val token = sessionManager.authToken
+        if (token.isNullOrBlank()) {
+            _uiState.value = _uiState.value.copy(
+                changeRequestError = "Your session has expired. Please sign in again."
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                changeRequestInFlight = true,
+                changeRequestError = null,
+                changeRequestNotice = null
+            )
+
+            when (val result = repository.requestBookingReschedule(
+                token = token,
+                bookingId = bookingId,
+                requestedDate = requestedDate,
+                reason = reason
+            )) {
+                is Resource.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        changeRequestInFlight = false,
+                        changeRequestNotice = "Date change request sent. Our team will review it."
+                    )
+                    loadBookings(silent = true)
+                }
+                is Resource.Error -> {
+                    _uiState.value = _uiState.value.copy(
+                        changeRequestInFlight = false,
+                        changeRequestError = result.message
+                    )
+                }
+                else -> {
+                    _uiState.value = _uiState.value.copy(changeRequestInFlight = false)
+                }
+            }
+        }
+    }
+
     fun clearChangeRequestError() {
         _uiState.value = _uiState.value.copy(changeRequestError = null)
     }

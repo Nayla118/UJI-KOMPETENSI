@@ -254,7 +254,38 @@ private fun BookingDetailContent(
         }
 
         booking.latestChangeRequest
-            ?.takeIf { it.status == BookingChangeRequest.STATUS_APPROVED }
+            ?.takeIf { it.status == BookingChangeRequest.STATUS_APPROVED && it.isReschedule }
+            ?.let { request ->
+                item {
+                    TraveloCard {
+                        Text(
+                            text = "Date change approved",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = PlumInk
+                        )
+                        Spacer(Modifier.height(TraveloSpacing.xs))
+                        request.requestedDate
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { newDate ->
+                                DetailRow(
+                                    label = "New visit date",
+                                    value = formatDisplayDate(newDate),
+                                    emphasize = true
+                                )
+                            }
+                        Text(
+                            text = "Your ticket was re-issued for the new date. The previous QR code and backup code no longer work, so open the e-ticket again before you travel.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PlumMuted
+                        )
+                    }
+                }
+            }
+
+        booking.latestChangeRequest
+            ?.takeIf {
+                it.status == BookingChangeRequest.STATUS_APPROVED && !it.isReschedule
+            }
             ?.let { request ->
                 item {
                     TraveloCard {
