@@ -25,6 +25,9 @@ Terakhir diperbarui: 2026-10-26
 15. [Promo dan Voucher](#15-promo-dan-voucher)
 16. [Batas Waktu Pembayaran dan Auto-Expire](#16-batas-waktu-pembayaran-dan-auto-expire)
 17. [Laporan dan Analitik Admin](#17-laporan-dan-analitik-admin)
+18. [Queue Worker, Scheduler, dan Operasional Produksi](#18-queue-worker-scheduler-dan-operasional-produksi)
+19. [Email Transaksional Traveller](#19-email-transaksional-traveller)
+20. [Halaman Legal Publik (Syarat & Privasi)](#20-halaman-legal-publik-syarat--privasi)
 
 ---
 
@@ -449,8 +452,9 @@ Booking lama yang tidak memiliki baris pengunjung tetap dapat e-ticket
   endpoint `POST /api/tickets/verify` tersedia untuk verifikasi.
 - Panel admin memakai middleware role: menu manajemen (user, booking, export,
   pembayaran, log) hanya untuk `admin`; scanner dan endpoint tiket/review tetap
-  tersedia untuk `admin` dan `staff`, dengan `staff_destinations` ditegakkan
-  lagi saat redeem. Login password lokal juga menolak akun traveller.
+  tersedia untuk `admin` dan `gate_staff`, dengan region gate_staff dan pivot
+  `destination_user` ditegakkan lagi saat redeem. Login password lokal juga
+  menolak akun traveller.
 - Android memakai `ticket_usage_status` dari backend untuk memindahkan tiket
   used/expired dari My Bookings ke Ticket history; tidak ada QR aktif di
   riwayat.
@@ -460,7 +464,8 @@ Booking lama yang tidak memiliki baris pengunjung tetap dapat e-ticket
   `storage/app/public` setelah validasi `realpath`, dan mengirim `nosniff`.
 - Identitas pengunjung (2026-10-21): dokumen hanya di private disk dengan nama
   acak; tipe/ukuran divalidasi server; download dibatasi pemilik booking;
-  petugas dibatasi `staff_destinations`; nomor identitas dan path dokumen tidak
+  petugas dibatasi region (`user_regions`) dan destinasi yang terkait; nomor
+  identitas dan path dokumen tidak
   pernah masuk JSON. Upload sukses berstatus `pending`, bukan `verified`.
   Redeem tiket memakai satu conditional update atomik dan hanya boleh
   dilakukan staff/admin sesuai destinasi.
@@ -536,7 +541,8 @@ mengembalikan **429** karena cooldown. Isi inbox tidak diperiksa otomatis.
   (no-op jika kolom sudah ada) dan diperlukan untuk fresh install/test.
 - Migrasi `2026_10_21_000001_add_visitor_identities_and_ticket_lifecycle`
   menambahkan `booking_visitors`, kolom lifecycle tiket pada `bookings`,
-  `users.role`, dan pivot `staff_destinations`. Migrasi mempromosikan user
+  `users.role`, dan pivot lama `staff_destinations` (sekarang digantikan
+  `destination_user` + `user_regions`). Migrasi mempromosikan user
   lama yang punya password lokal menjadi `admin` agar login admin lama tetap
   bekerja. **Risiko:** audit dulu apakah ada akun traveller lama dengan
   password lokal; akun seperti itu akan ikut menjadi admin. Jangan jalankan
@@ -584,17 +590,23 @@ mengembalikan **429** karena cooldown. Isi inbox tidak diperiksa otomatis.
   hasil redeem. **Keterbatasan:** auto-start sudah diuji di Edge headless
   dengan fake media device, termasuk simulasi izin ditolak dan halaman
   non-HTTPS; kamera fisik, dialog izin perangkat, kamera sibuk, dan pemilihan
-  dua kamera di ponsel belum diuji. Halaman log semua scan admin belum dibuat.
+  dua kamera di ponsel belum diuji. Halaman log semua scan admin sudah dibuat
+  (`/admin/scanner/history`), tetapi belum diuji dengan kamera fisik.
 - Popup **Tiket sudah dipindai** di Android bergantung pada polling 10 detik
   saat My Bookings aktif, bukan push notification. Popup muncul pada
   polling/refresh berikutnya. Snapshot tiket aktif disimpan di preferences
   sesi, jadi tiket lama di riwayat tidak memicu popup palsu.
-- Halaman antrean review dokumen di web admin belum dibuat. Endpoint
-  `/admin/visitors/{visitor}/document-review`, reissue, dan download dokumen
-  sudah tersedia beserta service-nya.
-- Penugasan `staff` ke destinasi masih lewat database (`staff_destinations`);
-  belum ada halaman admin untuk mengelolanya. Akun staff juga harus dibuat
-  dengan password lokal dan `role = staff` (belum ada UI manajemen staff).
+- **Antrean review dokumen sudah dibuat (2026-11-10)** di `/admin/visitors`:
+  filter status, pencarian, sorotan overdue, dan aksi verify/reject langsung
+  dari tabel. Endpoint `/admin/visitors/{visitor}/document-review`, reissue, dan
+  download dokumen tetap seperti sebelumnya.
+- **Penugasan staff sudah punya UI (dikonfirmasi 2026-11-10).** Admin/manager
+  mengelola `gate_staff` beserta **region**-nya di `/admin/staff` (create/edit,
+  reset password, aktif/nonaktif). Owner mengelola `gate_staff`/`manager`
+  beserta **destinasi** (pivot `destination_user`) di `/owner/staff`. Jadi tidak
+  ada penugasan yang perlu diedit lewat database; admin sengaja memakai region
+  (satu region mencakup beberapa destinasi), sedangkan owner memakai destinasi
+  spesifik.
 - Alur form pengunjung + upload dokumen di Android sudah lolos build, unit
   test, dan lint, tetapi belum diuji ulang end-to-end di emulator/perangkat
   pada pass ini. Backend flow-nya sudah diuji otomatis.
@@ -627,10 +639,11 @@ mengembalikan **429** karena cooldown. Isi inbox tidak diperiksa otomatis.
 6. Kerjakan diferensiasi Travelo vs Traveloka pada pass terpisah.
 7. Uji scanner QR di browser/perangkat dengan HTTPS, izin kamera nyata,
    pemilih dua kamera, dan fallback **Scan QR image**. Uji juga popup tiket
-   dipindai di Android dengan sesi nyata; pertimbangkan halaman log scan admin
-   atau push notification jika dibutuhkan operasional.
-8. Buat halaman admin untuk antrean review dokumen dan pengelolaan
-   `staff_destinations`.
+   dipindai di Android dengan sesi nyata; halaman log scan admin sudah tersedia
+   sebagai alternatif operasional.
+8. Tinjau kebijakan privasi dengan penasihat hukum, isi identitas badan
+   usaha/kontak DPO, lalu pastikan halaman `/terms` dan `/privacy` sudah final
+   sebelum produksi.
 9. Uji end-to-end alur booking multi-pengunjung + upload dokumen di perangkat,
    termasuk retry saat upload gagal dan perilaku saat app ditutup di tengah
    upload.
@@ -713,10 +726,12 @@ reissue resmi oleh admin. **Satu token/QR berlaku untuk satu booking**
 
 | Method | Endpoint | Hak akses |
 |---|---|---|
-| `GET` | `/admin/scanner` | `admin` atau `owner` |
-| `POST` | `/admin/tickets/redeem` | `owner` sesuai destinasi atau `admin` |
-| `PATCH` | `/admin/visitors/{visitor}/document-review` | `owner`/`admin` sesuai destinasi |
-| `GET` | `/admin/visitors/{visitor}/document` | `owner`/`admin` sesuai destinasi |
+| `GET` | `/admin/scanner` | `admin`/`manager` dengan `tickets.redeem` |
+| `POST` | `/admin/tickets/redeem` | `admin`/`manager` sesuai destinasi |
+| `GET` | `/admin/scanner/history` | `scanner.history.all` (admin & manager) |
+| `GET` | `/admin/visitors` | `visitor_documents.view` (admin & manager) |
+| `PATCH` | `/admin/visitors/{visitor}/document-review` | `visitor_documents.view` sesuai destinasi |
+| `GET` | `/admin/visitors/{visitor}/document` | `visitor_documents.view` sesuai destinasi |
 
 Redeem memakai satu conditional `UPDATE ... WHERE ticket_status = 'unused'`
 dan memeriksa jumlah baris terpengaruh. Double scan (termasuk bersamaan)
@@ -727,7 +742,8 @@ di-redeem.
 Halaman `/admin/scanner` menyediakan kamera yang mulai otomatis (library
 dimuat malas), pemilihan kamera belakang, input token manual, serta popup
 sukses/used/expired/not-paid/forbidden. Staff hanya melihat menu scanner; akun
-staff tanpa `staff_destinations` mendapat peringatan dan tidak dapat redeem.
+staff tanpa region yang ditugaskan mendapat peringatan dan tidak dapat
+redeem.
 Auto-start kamera sudah diuji dengan fake media device, termasuk simulasi izin
 ditolak dan halaman non-HTTPS; kamera fisik tetap perlu diuji.
 
@@ -740,8 +756,28 @@ senyap berjalan tiap 10 detik selama My Bookings aktif, sehingga tiket hilang
 dan popup muncul tanpa refresh manual. `ticket_used_at` hanya dipakai untuk
 keterangan riwayat; status aktif tetap milik backend.
 
-**Yang belum ada:** halaman log semua scan admin, halaman antrean review
-dokumen, dan halaman pengelolaan `staff_destinations`.
+**Antrean review dokumen (`/admin/visitors`).** Halaman ini menampilkan
+dokumen yang masih menunggu review, diurutkan dari unggahan terlama, dengan
+filter status (`pending`/`verified`/`rejected`) dan pencarian nama pengunjung,
+email pemesan, atau id booking. Tombol **View**, **Verify**, dan **Reject**
+langsung bekerja dari tabel; penolakan wajib menyertakan alasan. Dokumen yang
+menunggu lebih dari 2 hari disorot *overdue* di kartu ringkasan dan di baris
+tabel. Halaman ini dibatasi `accessibleDestinationIds()` sehingga manager
+melihat destinasi yang bisa diaksesnya, sedangkan `gate_staff` dan traveller
+mendapat 403.
+
+**Log scan global (`/admin/scanner/history`).** Berisi seluruh tiket yang
+sudah di-redeem beserta waktu scan dan petugas yang memindai
+(`bookings.ticket_used_by` lewat relasi `scannedBy`). Bisa difilter rentang
+tanggal dan dicari berdasarkan nama traveller, nama petugas, nama destinasi,
+atau id booking. Kartu ringkasan menampilkan jumlah scan hari ini, 7 hari
+terakhir, dan sepanjang waktu. Hak akses memakai permission baru
+`scanner.history.all` (admin & manager); `gate_staff` tetap memakai riwayat
+miliknya sendiri di `/staff/scanner/history` agar tidak bisa melihat scan
+petugas lain.
+
+**Yang belum ada:** penugasan per-destinasi untuk admin (admin memakai region
+secara desain); owner sudah memakai pivot destinasi di `/owner/staff`.
 
 ---
 
@@ -965,16 +1001,17 @@ Perubahan jumlah pelancong langsung dihitung ulang dari `remaining`.
 ### 12.2 Pembatalan dengan approval admin
 
 Pembatalan bukan aksi langsung. Traveller mengirim **permintaan**; booking baru
-berubah setelah admin menyetujuinya. Perubahan tanggal (reschedule) tidak
-didukung — pembatalan adalah satu-satunya perubahan booking. Data disimpan di
-`booking_change_requests`:
+berubah setelah admin menyetujuinya. Perubahan jadwal juga memakai jalur yang
+sama: pembatalan (`cancellation`) dan pindah tanggal (`reschedule`). Data
+disimpan di `booking_change_requests`:
 
 | Kolom | Arti |
 |---|---|
 | `booking_id`, `user_id` | pemilik dan booking terkait |
-| `type` | selalu `cancellation` |
+| `type` | `cancellation` atau `reschedule` |
 | `status` | `pending`, `approved`, `rejected`, `cancelled` |
 | `original_booking_date` | tanggal kunjungan saat permintaan dibuat |
+| `requested_date` | tanggal baru — hanya diisi untuk `reschedule` |
 | `reason` | alasan dari traveller (opsional, maks. 1000) |
 | `admin_note` | catatan keputusan admin |
 | `reviewed_by`, `reviewed_at` | admin dan waktu keputusan |
@@ -983,10 +1020,6 @@ didukung — pembatalan adalah satu-satunya perubahan booking. Data disimpan di
 | `refund_reference` | referensi refund (otomatis via Midtrans atau catatan manual) |
 | `refund_note`, `refunded_at` | bukti refund manual |
 | `refund_failure_reason` | alasan gagal jika refund otomatis gagal |
-
-Kolom `requested_date` masih ada di database dari desain reschedule lama, tetapi
-sudah tidak ditulis maupun dibaca oleh aplikasi. Kolom itu sengaja tidak
-dihapus agar tidak ada migrasi destruktif.
 
 Syarat pengajuan (diperiksa ulang di server):
 
@@ -1020,6 +1053,28 @@ Jika `TRAVELO_AUTO_REFUND=false` (default), refund tetap manual: admin menandai
 `refunded` setelah saldo dikembalikan lewat luar aplikasi. Kedua jalur
 mengirim push notification hasil keputusan ke traveller.
 
+**Rekonsiliasi refund (baru).** Baris yang tertahan di `processing`/`failed`
+(misalnya job terbunuh setelah gateway menerima refund, atau lookup timeout)
+diselesaikan oleh `travelo:reconcile-refunds`, dijadwalkan tiap 30 menit:
+
+```bash
+php artisan travelo:reconcile-refunds --dry-run   # lihat dampaknya dulu
+php artisan travelo:reconcile-refunds             # tulis hasilnya
+```
+
+- Perintah ini hanya **membaca** status transaksi Midtrans; tidak pernah
+  mengirim refund kedua. Kunci idempotensi tetap aman bila admin retry.
+- Gateway melaporkan `refunded`/`partial_refund` atau `refund_amount > 0` →
+  baris menjadi `refunded` + `refund_reference`, activity log ditulis, push dan
+  email refund dikirim.
+- Gateway menjawab tetapi **tidak ada refund** dan baris sudah lebih dari 24
+  jam → ditandai `failed` dengan alasan agar terlihat admin; baris yang lebih
+  baru dibiarkan (refund mungkin masih berjalan di provider).
+- Gateway tidak dapat dihubungi → baris tidak diubah, dicoba lagi pada run
+  berikutnya.
+- Baris yang sudah `refunded` atau lebih baru dari `--min-age` (default 15
+  menit) tidak disentuh, sehingga tidak berlomba dengan job yang masih jalan.
+
 Penolakan tidak mengubah booking.
 
 Setiap transisi dicatat di `activity_logs` (permintaan dibuat, disetujui,
@@ -1031,7 +1086,60 @@ Endpoint API:
 | Method | Endpoint | Akses | Keterangan |
 |---|---|---|---|
 | `GET` | `/api/bookings/{id}/change-requests` | pemilik | Riwayat maksimal 20 permintaan |
-| `POST` | `/api/bookings/{id}/change-requests` | pemilik | Kirim permintaan pembatalan (`type` opsional, hanya `cancellation`) |
+| `POST` | `/api/bookings/{id}/change-requests` | pemilik | Kirim permintaan `cancellation` atau `reschedule` (`requested_date` wajib untuk reschedule) |
+
+### 12.2.1 Perubahan tanggal (reschedule)
+
+Pindah tanggal memakai tabel dan alur approval yang sama, tetapi **tidak
+memindahkan uang**: tidak ada refund, tidak ada biaya tambahan, dan kuota
+tanggal lama otomatis dilepas karena baris booking itu sendiri yang menjadi
+penahan kursi.
+
+Batas waktu (dapat diatur di `.env`):
+
+```env
+# Minimal sekian hari sebelum tanggal baru. Default 2.
+TRAVELO_RESCHEDULE_MIN_DAYS=2
+
+# Tanggal baru maksimal sekian hari ke depan. Default 365.
+TRAVELO_RESCHEDULE_MAX_DAYS=365
+```
+
+Syarat tambahan di atas syarat umum 1–5:
+
+1. `requested_date` wajib diisi dan formatnya `Y-m-d`.
+2. Tanggal baru tidak boleh sama dengan tanggal saat ini.
+3. Tanggal baru minimal `min_days_before` hari sejak hari ini dan maksimal
+   `max_days_ahead` hari ke depan.
+4. Tanggal baru harus punya kursi tersisa untuk seluruh pengunjung booking
+   (`AvailabilityService`), dan tanggal yang ditutup admin tidak bisa dipilih.
+
+Saat admin menyetujui (`BookingChangeService::approveReschedule`):
+
+- baris `tour_packages` dikunci (`lockForUpdate`) lalu ketersediaan dicek ulang
+  di dalam transaksi, sehingga dua permintaan bersamaan tidak bisa mengambil
+  kursi terakhir,
+- `bookings.booking_date` diubah ke `requested_date`,
+- `bookings.ticket_version` dinaikkan satu, sehingga **QR dan kode cadangan
+  lama langsung tidak valid** (`TicketService::evaluate` membandingkan versi)
+  dan e-ticket harus dibuka ulang untuk mendapatkan token baru,
+- `refund_status` diisi `not_applicable`; aksi override/refund di panel admin
+  disembunyikan untuk tipe ini,
+- activity log menulis `Booking rescheduled by approved request` beserta
+  `from_date`, `to_date`, dan `ticket_version` baru.
+
+Jika tanggal baru ternyata sudah penuh atau sudah lewat saat admin menyetujui,
+approval ditolak dengan pesan kesalahan dan booking tetap pada tanggal lama —
+tidak ada perubahan setengah jadi karena semuanya berjalan dalam satu
+transaksi.
+
+Di Android, kartu booking menampilkan tombol **Change date** di samping
+**Cancel booking**. Dialog `RescheduleRequestDialog` memakai date picker yang
+batasnya mengikuti jendela di atas (`RescheduleRules`), menampilkan tanggal saat
+ini dan tanggal baru, lalu mengirim `type=reschedule` + `requested_date`.
+Kartu booking dan detail booking menampilkan status permintaan beserta tanggal
+baru; setelah disetujui, detail booking menampilkan kartu **Date change
+approved** dengan pengingat bahwa tiket sudah diterbitkan ulang.
 
 Antrean admin ada di **Change Requests** (`admin.change-requests.index`) dengan
 aksi approve, reject, dan tandai refund. Booking juga mengekspos
@@ -1135,13 +1243,18 @@ php artisan schedule:run
 
 Backend (`php artisan test`):
 
-- **267 passed**, 1.634 assertions.
+- **441 passed**, 2.404 assertions.
 - `AvailabilityTest`: 13 tes (kapasitas default/override, tanggal tutup,
   pelepasan kursi, endpoint publik, penolakan booking penuh/tutup, akses admin).
-- `BookingChangeRequestTest`: 14 tes (pengajuan pembatalan, penolakan
-  reschedule, kepemilikan, satu permintaan pending, validasi tanggal
-  kunjungan, approval/rejection, refund manual, audit log, payload
-  `latest_change_request`).
+- `BookingChangeRequestTest`: 14 tes (pengajuan pembatalan, tipe tidak
+dikenal, kepemilikan, satu permintaan pending, validasi tanggal kunjungan,
+approval/rejection, refund manual, audit log, payload `latest_change_request`).
+- `RescheduleRequestTest`: **15 tes** (pengajuan pindah tanggal tanpa mengubah
+booking, wajib `requested_date`, tanggal sama, jendela minimal/maksimal,
+tanggal penuh/tutup, booking belum dibayar, tiket terpakai, approval
+memindahkan tanggal + menaikkan `ticket_version`, QR lama ditolak, approval
+gagal bila kursi habis/tanggal lewat, rejection, dan reschedule tidak bisa
+ditandai refund).
 - `RefundPolicyTest`: **12 tes baru** (tipe refund H-7/H-3/hari H, batas hari,
   zona waktu Asia/Jakarta, booking belum dibayar, tiket sudah dipakai,
   diskon promo, preview endpoint hanya pemilik, otorisasi).
@@ -1158,16 +1271,19 @@ database SQLite development. Tidak ada reset atau penghapusan data.
 
 Android:
 
-- `testDebugUnitTest`: **152 tes, 0 gagal** (termasuk 16 tes `DeepLinkParser`
+- `testDebugUnitTest`: **170 tes, 0 gagal** (termasuk 16 tes `DeepLinkParser`
   untuk semua tipe notifikasi, extras tidak lengkap, screen override, dan tipe
-  tidak dikenal; 5 tes `RefundPreview` untuk pemetaan tier dan format nominal).
-- `lintDebug`: **0 errors**, 31 warnings (mayoritas warning lama; tidak ada
-  error pada kode baru).
+  tidak dikenal; 5 tes `RefundPreview` untuk pemetaan tier dan format nominal;
+  8 tes `RescheduleRules` untuk jendela tanggal; 2 tes kelayakan reschedule).
+- `lintDebug`: **0 errors**, warning lama; tidak ada error pada kode baru.
 - `assembleDebug`: APK berhasil dibuat.
 
-Pembatalan adalah satu-satunya perubahan booking. Dialog dan tombol reschedule
-sudah dihapus dari Android; backend tetap menolak `type` selain `cancellation`
-dengan `422`.
+Perubahan tanggal (reschedule) kini didukung lewat jalur approval yang sama
+dengan pembatalan: dialog `RescheduleRequestDialog` di Android, endpoint
+`POST /api/bookings/{id}/change-requests` dengan `type=reschedule`, dan
+approval admin yang memindahkan `booking_date` serta menerbitkan ulang tiket.
+Jendela tanggal diatur lewat `TRAVELO_RESCHEDULE_MIN_DAYS` dan
+`TRAVELO_RESCHEDULE_MAX_DAYS`.
 
 Batasan yang masih ada:
 
@@ -1176,7 +1292,6 @@ Batasan yang masih ada:
 - Verifikasi manual di perangkat/emulator belum dilakukan karena `adb` dan
   emulator tidak tersedia di lingkungan ini. Yang terverifikasi adalah unit
   test, lint, kompilasi, dan build APK.
-- Semua perubahan pada pass ini masih belum di-commit.
 
 ---
 
@@ -1236,19 +1351,22 @@ tidak ada N+1 saat menampilkan grid katalog.
 - **Favorit Saya** dibuka dari Profil → *Favorit Saya*, dengan tab Destinasi
   dan Paket, pull state loading/error/empty, serta aksi hapus. Tap item membuka
   detail aslinya.
-- Daftar favorit dimuat `per_page=50` per tab; belum ada UI pagination bertahap.
+- Daftar favorit dimuat bertahap: 20 item per halaman per tab, dan tombol
+  **Load more** mengambil halaman berikutnya selama `meta.current_page <
+  meta.last_page`. Baris yang bergeser antar halaman tidak diduplikasi
+  (`mergeWishlistPage`).
 
 ### 13.4 Verifikasi
 
-- Backend: **219 passed**, 1.162 assertions. `WishlistTest` 12 tes / 72 assertions.
-- Android: **108 tes, 0 gagal**; `WishlistRulesTest` 10 tes untuk optimistic
-  toggle, konfirmasi, rollback, override ganda, dan mapper key.
+- Backend: **441 passed**, 2.404 assertions; `WishlistTest` 12 tes / 72 assertions.
+- Android: **176 tes, 0 gagal**; `WishlistRulesTest` 13 tes untuk optimistic
+  toggle, konfirmasi, rollback, override ganda, mapper key, dan merge halaman.
 - `lintDebug`: 0 error, 31 warning; `assembleDebug`: APK berhasil dibuat.
 - Migrasi wishlist sudah dijalankan di database SQLite development secara
   aditif (bukan `migrate:fresh`/reset).
 - Batasan: verifikasi visual di perangkat/emulator belum dilakukan karena
-  `adb`/emulator tidak tersedia; daftar favorit belum memuat halaman berikutnya
-  otomatis.
+  `adb`/emulator tidak tersedia; pagination favorit sudah memakai tombol Load
+  more, belum infinite scroll otomatis.
 
 ---
 
@@ -1633,6 +1751,283 @@ salah) menghasilkan `422` pada endpoint JSON.
 - Batasan: export PDF berupa HTML siap cetak, bukan file PDF biner; verifikasi
   visual di perangkat/emulator tetap belum dilakukan karena `adb`/emulator
   tidak tersedia.
+
+---
+
+## 18. Queue Worker, Scheduler, dan Operasional Produksi
+
+Dua proses latar harus hidup di server mana pun yang dipakai sungguhan. Jika
+keduanya mati, aplikasi tetap terlihat normal tetapi pekerjaan penting berhenti
+tanpa error:
+
+| Proses | Kalau mati |
+|---|---|
+| **Scheduler** (`schedule:run` tiap menit) | Booking belum dibayar tidak pernah kedaluwarsa, kursi tidak dilepas, dokumen identitas tidak dihapus, pengingat H-1 tidak terkirim. |
+| **Queue worker** | Auto-refund tertahan di status `processing`, job menumpuk di tabel `jobs`. |
+
+### 18.1 Konfigurasi yang dipakai
+
+```env
+QUEUE_CONNECTION=database
+DB_QUEUE=default
+DB_QUEUE_RETRY_AFTER=90
+```
+
+- Job `ProcessAutoRefund` dikirim ke antrean **`refunds`**, jadi worker wajib
+  mendengarkan antrean itu (bukan hanya `default`).
+- `retry_after` (90 detik) harus lebih besar dari waktu eksekusi job; timeout
+  worker default 60 detik, jadi kombinasi ini aman.
+- Tabel `jobs` dan `failed_jobs` sudah ada dari migrasi awal
+  (`0001_01_01_000002_create_jobs_table.php`), tidak perlu migrasi baru.
+
+### 18.2 Menjalankan saat development
+
+Terminal terpisah dari `php artisan serve`:
+
+```cmd
+php artisan queue:work --queue=refunds,default --tries=3 --timeout=60
+```
+
+```cmd
+php artisan schedule:work
+```
+
+`queue:work` berjalan terus; hentikan dengan `Ctrl+C`. Untuk menjalankan satu
+job saja (misalnya saat menguji), pakai `--once`.
+
+### 18.3 Menjalankan di produksi (Linux + cron + supervisor)
+
+Cron scheduler, setiap menit:
+
+```bash
+* * * * * cd /var/www/travelo && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Supervisor agar worker hidup lagi setelah crash/reboot:
+
+```ini
+[program:travelo-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=php /var/www/travelo/artisan queue:work --queue=refunds,default --sleep=3 --tries=3 --timeout=60 --max-time=3600
+user=www-data
+autostart=true
+autorestart=true
+numprocs=1
+redirect_stderr=true
+stdout_logfile=/var/www/travelo/storage/logs/worker.log
+stopwaitsecs=3600
+```
+
+Catatan operasional:
+
+- `--max-time=3600` membuat worker berhenti sendiri tiap jam lalu dihidupkan
+  ulang supervisor, sehingga perubahan kode terpakai tanpa restart manual.
+- Setelah deploy, jalankan `php artisan queue:restart` agar worker lama
+  menyelesaikan job berjalan lalu memuat kode baru.
+- Jika `TRAVELO_AUTO_REFUND=false` (default), worker tetap diperlukan untuk
+  job lain di masa depan; auto-refund manual tidak membuat job.
+
+### 18.4 Cek kesehatan antrean
+
+```cmd
+php artisan travelo:queue-status
+```
+
+Contoh keluaran sehat:
+
+```text
+Queue status
+  Connection : database (database)
+  Pending    : 0
+  Oldest     : none waiting
+  Failed     : 0
+  Worker     : php artisan queue:work --queue=refunds,default --tries=3
+  Result     : healthy
+```
+
+Opsi yang tersedia:
+
+| Opsi | Arti |
+|---|---|
+| `--json` | Keluaran JSON untuk monitoring/healthcheck |
+| `--strict` | Exit code `1` bila ada masalah (dipakai sebagai gerbang deploy) |
+| `--max-pending=25` | Batas jumlah job menunggu sebelum dianggap masalah |
+| `--max-age=900` | Batas umur job terlama (detik) sebelum dianggap masalah |
+
+Contoh healthcheck ketat:
+
+```bash
+php artisan travelo:queue-status --strict --max-pending=25 --max-age=900
+```
+
+Perintah ini melaporkan, bukan mengubah apa pun. Job gagal tidak dihapus;
+lihat detail dengan `php artisan queue:failed`, ulangi dengan
+`php artisan queue:retry all`, atau bersihkan dengan `php artisan queue:flush`.
+
+### 18.5 Verifikasi setelah deploy
+
+```bash
+php artisan schedule:list          # tiga command terjadwal, expire tiap menit
+php artisan travelo:queue-status --strict
+php artisan queue:failed           # harus kosong atau sudah ditangani
+php artisan migrate --force
+php artisan optimize:clear
+```
+
+Scheduler dianggap sehat bila `schedule:list` menampilkan:
+
+| Ekspresi | Command |
+|---|---|
+| `* * * * *` | `travelo:expire-unpaid-bookings` |
+| `*/30 * * * *` | `travelo:reconcile-refunds` |
+| `0 2 * * *` | `travelo:purge-identity-documents` |
+| `0 9 * * *` | `travelo:send-trip-reminders` |
+
+---
+
+## 19. Email Transaksional Traveller
+
+Selain OTP login, traveller menerima tiga email transaksional. Semuanya
+dikirim lewat **queue**, jadi webhook pembayaran, approval admin, dan refund
+tidak pernah menunggu SMTP.
+
+| Email | Kapan dikirim | Isi |
+|---|---|---|
+| `BookingPaidMail` | Tepat saat pembayaran berubah `pending` → `paid` dan booking `confirmed` | Kode booking, nomor invoice, paket, destinasi, tanggal kunjungan, jumlah pengunjung, metode pembayaran, waktu bayar, total dibayar, dan status dokumen pengunjung |
+| `BookingRescheduledMail` | Saat admin menyetujui perubahan tanggal | Tanggal lama dan tanggal baru, pengingat bahwa tiket lama tidak berlaku, catatan admin |
+| `RefundCompletedMail` | Saat refund ditandai terkirim (manual) atau auto-refund sukses | Nominal refund (snapshot), referensi refund, waktu kirim, catatan 1–7 hari kerja |
+
+### 19.1 Aturan penting
+
+- **Tidak ada token tiket di email.** Email mudah diteruskan, sedangkan QR dan
+  kode cadangan adalah kredensial gerbang. Email hanya mengarahkan traveller
+  membuka e-ticket di aplikasi. Dijaga oleh test
+  `the receipt does not leak a ticket token`.
+- **Sekali kirim.** Email receipt hanya dikirim pada transisi ke `paid`;
+  webhook yang dikirim ulang tidak mengirim email kedua.
+- **Best-effort.** Alamat kosong/tidak valid, driver mail yang belum diset, atau
+  error transport hanya menulis log — status pembayaran, tanggal booking, dan
+  refund tidak pernah berubah karena email. Dijaga oleh test
+  `paid booking payment rows are untouched by email failures`.
+- **Bisa dimatikan** tanpa mengubah konfigurasi mail:
+
+```env
+TRAVELO_EMAIL_NOTIFICATIONS=true
+```
+
+- Email memakai locale aplikasi (default `en`), dan teks Indonesia tersedia di
+  `lang/id/travelo.php` (`travelo.emails.*`).
+
+### 19.2 Ketergantungan queue
+
+Email memakai `Mail::to(...)->queue(...)`, jadi **queue worker wajib hidup**
+(lihat §18). Jika worker mati, email tetap antre di tabel `jobs` dan terkirim
+setelah worker dijalankan. Pantau dengan `php artisan travelo:queue-status`.
+
+### 19.3 Uji lokal tanpa mengirim email nyata
+
+```bash
+# Matikan pengiriman sungguhan sementara
+MAIL_MAILER=log php artisan queue:work --queue=refunds,default --tries=3
+```
+
+Isi email akan muncul di `storage/logs/laravel.log`. Untuk melihat tampilan,
+render mailable dari tinker:
+
+```bash
+php artisan tinker
+>>> $b = Booking::with('user','tourPackage.destination','payment','visitors')->find(1);
+>>> echo (new App\Mail\BookingPaidMail($b))->render();
+```
+
+### 19.4 Bukti verifikasi
+
+- 12 test `TravelerEmailTest`: receipt sekali kirim (termasuk webhook ulang),
+  isi receipt (referensi, tanggal, nominal), tidak ada token tiket, render
+  Bahasa Indonesia, pengiriman dimatikan, alamat kosong, email perubahan
+  tanggal berisi tanggal baru, penolakan tidak mengirim email, refund manual
+  berisi nominal + referensi, refund 0 tidak mengirim, dan kegagalan mail tidak
+  mengubah status pembayaran.
+- Uji end-to-end nyata: email diantrekan (`jobs` berisi 1 job antrean
+  `default`), worker memprosesnya (`DONE`), dan provider **Brevo menerima pesan**
+  (log `Brevo accepted email` dengan `messageId`). Data uji (user + booking
+  probe) dihapus setelah verifikasi, `jobs`/`failed_jobs` kembali kosong.
+- **Belum diverifikasi:** email benar-benar masuk ke inbox pembaca (butuh akses
+  ke kotak masuk penerima). Yang terbukti adalah provider menerima pesan.
+
+---
+
+## 20. Halaman Legal Publik (Syarat & Privasi)
+
+Dua halaman publik yang bisa dibaca tanpa login:
+
+| Halaman | URL | Versi yang ditampilkan |
+|---|---|---|
+| Syarat & Ketentuan | `/terms` | `TRAVELO_TERMS_VERSION` (default `2026-11-10`) |
+| Kebijakan Privasi | `/privacy` | `TRAVELO_PRIVACY_VERSION` — **versi yang sama** dengan yang disimpan saat traveller menyetujui di pendaftaran |
+
+### 20.1 Isi dan bahasa
+
+- Teks tersedia dalam Bahasa Indonesia dan Inggris (`lang/id/legal.php`,
+  `lang/en/legal.php`). Bahasa default mengikuti `APP_LOCALE`; halaman bisa
+  dibuka dengan `?lang=id` atau `?lang=en`, dan tombol bahasa ada di header.
+- Halaman menyatakan bahwa **versi Bahasa Indonesia yang mengikat**; terjemahan
+  hanya untuk kemudahan.
+- Syarat memuat 12 bagian: definisi, akun, pemesanan/harga, pembayaran, tiket &
+  dokumen, perubahan tanggal/pembatalan/refund (termasuk tier 100/50/0 dan
+  grace 24 jam), kewajiban pengunjung, penolakan masuk, force majeure, batasan
+  tanggung jawab, kekayaan intelektual, serta pengaduan/hukum/perubahan.
+- Kebijakan privasi memuat 12 bagian: ringkasan, data yang dikumpulkan, dasar &
+  tujuan, dokumen identitas (data sensitif, retensi 90 hari, review manual),
+  pembayaran Midtrans, berbagi data, keamanan, retensi, hak traveller, anak,
+  cookie, dan perubahan kebijakan.
+
+### 20.2 Identitas penyelenggara
+
+```env
+TRAVELO_LEGAL_ENTITY=
+TRAVELO_LEGAL_EMAIL=
+TRAVELO_LEGAL_ADDRESS=
+TRAVELO_TERMS_VERSION=2026-11-10
+TRAVELO_LEGAL_UPDATED_AT=2026-11-10
+```
+
+Nama badan usaha, email resmi, dan alamat ditampilkan di blok kontak kedua
+halaman. Jika kosong, halaman memakai nama aplikasi dan `MAIL_FROM_ADDRESS`
+sebagai cadangan; **isi ketiganya sebelum produksi** karena dokumen legal harus
+menyebut penyelenggara yang jelas.
+
+### 20.3 Titik tautan
+
+| Lokasi | Perilaku |
+|---|---|
+| Android — layar pendaftaran | Teks persetujuan tetap ada; tombol **Read terms** dan **Privacy policy** membuka browser sebelum traveller menyetujui |
+| Android — Profil → Help & support | Dua tombol yang sama di bagian bawah sheet |
+| Login admin | Footer berisi tautan Terms · Privacy |
+| Setiap email transaksional | Footer email menambahkan tautan Terms · Privacy |
+
+URL di Android dibangun dari `BASE_URL` yang sama dengan API
+(`LegalLinks.terms()`/`privacy()`), jadi mengikuti host tunnel/produksi tanpa
+build ulang, dan `?lang=` bisa ditambahkan bila diperlukan.
+
+### 20.4 Verifikasi
+
+- `LegalPagesTest` (8 tes): kedua halaman dapat diakses tanpa login, versi
+  syarat dan versi persetujuan privasi tampil, render Bahasa Indonesia, bahasa
+  tak dikenal kembali ke locale aplikasi, kedua halaman saling tertaut, blok
+  kontak memakai konfigurasi (atau `MAIL_FROM_ADDRESS` sebagai cadangan), dan
+  footer login admin memuat kedua tautan.
+- `LegalLinksTest` (3 tes Android): URL menuju `/terms` dan `/privacy`, slash
+  ganda pada `BASE_URL` dinormalisasi, dan `?lang=` hanya ditambahkan bila diisi.
+- `php artisan view:cache` sukses; halaman dirender oleh test (bukan hanya
+  route yang terdaftar).
+
+### 20.5 Batasan
+
+- Isi dokumen adalah draft operasional yang mengikuti perilaku sistem saat ini
+  (tier refund, retensi 90 hari, Midtrans, dsb). **Tinjauan penasihat hukum dan
+  pengisian identitas badan usaha tetap diperlukan sebelum produksi.**
+- Belum ada halaman syarat/privasi khusus admin/staff atau per-destinasi.
 
 ---
 

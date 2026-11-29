@@ -65,9 +65,11 @@ Prinsip utama:
 | **Pembayaran** | Midtrans Snap di WebView, hitung mundur berbasis jam server, auto-expire booking, polling status, auto-return setelah `paid/confirmed`, dan retry sinkronisasi. |
 | **E-ticket** | QR token ditandatangani server, hanya terbit setelah pembayaran terkonfirmasi dan dokumen pengunjung lengkap. |
 | **Pembatalan** | Traveller mengajukan pembatalan; booking berubah hanya setelah admin menyetujui. Status dan catatan admin tampil di kartu booking. |
+| **Perubahan tanggal** | Traveller mengajukan pindah tanggal lewat date picker; booking hanya berpindah setelah admin menyetujui dan tanggal baru punya kursi. Tiket lama otomatis tidak valid. |
 | **Estimasi refund** | Dialog pembatalan menampilkan persentase, nominal, tier, dan alasan bila tidak memenuhi syarat. |
 | **Ulasan terverifikasi** | Hanya pengunjung yang benar-benar check-in (tiket `used`) yang boleh menilai. |
 | **Notifikasi push** | FCM untuk status pembayaran, tiket discan, keputusan pembatalan, moderasi ulasan, dan pengingat perjalanan H-1. Tap notifikasi membuka layar terkait. |
+| **Email transaksional** | Bukti pembayaran (kode booking + invoice + total), konfirmasi perubahan tanggal, dan konfirmasi refund dikirim via email lewat queue. Tidak memuat token tiket. |
 | **Offline banner** | Indikator koneksi dan banner offline di seluruh aplikasi. |
 
 ### 2.2 Sisi Admin (Web)
@@ -81,6 +83,8 @@ Prinsip utama:
 | **Permintaan pembatalan** | Antrean approval/rejection, catatan admin, estimasi refund bertingkat, auto-refund Midtrans opsional, dan retry refund. |
 | **Promo dan voucher** | CRUD kode, tipe diskon, kuota, jadwal, batas paket/destinasi, riwayat pemakaian, aktif/nonaktif, audit log. |
 | **Scanner tiket** | Verifikasi dan redeem QR tiket; admin bisa semua destinasi, owner hanya destinasi yang ditugaskan. |
+| **Antrean dokumen pengunjung** | Daftar dokumen yang menunggu review (filter status, pencarian, sorotan overdue) dengan aksi verify/reject langsung dari tabel. |
+| **Log scan** | Seluruh tiket yang sudah di-redeem: waktu scan, petugas, destinasi, filter tanggal, dan pencarian. |
 | **Moderasi ulasan** | Sembunyikan/tampilkan ulasan dengan alasan; perubahan dicatat di audit log. |
 | **Pengguna dan activity log** | Kelola pengguna dan audit trail perubahan penting. |
 | **Laporan dan analitik** | Kartu ringkasan, enam chart, tabel rincian, export CSV, dan HTML siap cetak/PDF. |
@@ -345,15 +349,48 @@ Saat pengembangan, jalankan di terminal terpisah:
 php artisan schedule:work
 ```
 
-### 7.2 Queue worker
-
-Diperlukan untuk auto-refund (`ProcessAutoRefund`):
+Cek registrasinya kapan saja:
 
 ```bash
-php artisan queue:work
+php artisan schedule:list
 ```
 
-Tanpa queue worker, refund otomatis akan tetap berstatus `processing` sampai job dijalankan.
+Yang harus tampil: `travelo:expire-unpaid-bookings` (`* * * * *`),
+`travelo:reconcile-refunds` (`*/30 * * * *`),
+`travelo:purge-identity-documents` (`0 2 * * *`), dan
+`travelo:send-trip-reminders` (`0 9 * * *`). Pendaftaran ini juga dikunci oleh
+test `SchedulerTest`.
+
+Rekonsiliasi refund memakai gateway hanya untuk **membaca** status (tidak
+mengirim refund kedua). Jalankan manual bila perlu:
+
+```bash
+php artisan travelo:reconcile-refunds --dry-run   # lihat dulu
+php artisan travelo:reconcile-refunds             # tulis hasilnya
+```
+
+### 7.2 Queue worker
+
+Diperlukan untuk auto-refund (`ProcessAutoRefund`, antrean `refunds`):
+
+```bash
+php artisan queue:work --queue=refunds,default --tries=3 --timeout=60
+```
+
+Tanpa queue worker, refund otomatis akan tetap berstatus `processing` sampai job
+dijalankan. Setelah deploy, jalankan `php artisan queue:restart`.
+
+Cek apakah antrean benar-benar terkuras:
+
+```bash
+php artisan travelo:queue-status --strict
+```
+
+Perintah itu menampilkan jumlah job menunggu per antrean, umur job terlama, dan
+job gagal. Mode `--strict` mengembalikan exit code `1` bila backlog melewati
+`--max-pending`/`--max-age` atau ada job gagal, sehingga bisa dipakai sebagai
+healthcheck deploy. Contoh konfigurasi supervisor/cron lengkap ada di
+[`DOKUMENTASI.md` §18](DOKUMENTASI.md#18-queue-worker-scheduler-dan-operasional-produksi).
 
 ### 7.3 Akses dari perangkat fisik / Midtrans
 
@@ -494,6 +531,32 @@ TRAVELO_AUTO_REFUND=false
 - Booking belum dibayar, tiket sudah dipakai, atau tanggal kunjungan lewat → tidak refundable.
 - `TRAVELO_AUTO_REFUND=true` memproses refund via Midtrans Refund API dengan kunci idempotensi.
 
+### 9.6.1 Perubahan tanggal (reschedule)
+
+```env
+TRAVELO_RESCHEDULE_MIN_DAYS=2
+TRAVELO_RESCHEDULE_MAX_DAYS=365
+```
+
+- Pindah tanggal tidak memindahkan uang: tidak ada refund dan tidak ada biaya tambahan.
+- Tanggal baru wajib berbeda dari tanggal saat ini, minimal `min_days_before` hari sejak hari ini, maksimal `max_days_ahead` hari ke depan.
+- Kursi tanggal baru dicek ulang di dalam transaksi approval (baris `tour_packages` dikunci), jadi dua permintaan bersamaan tidak bisa mengambil kursi terakhir.
+- Approval menaikkan `bookings.ticket_version`, sehingga QR dan kode cadangan lama langsung tidak valid.
+- Tanggal yang ditutup admin (`tour_package_date_availabilities.is_closed`) tidak bisa dipilih.
+
+### 9.6.2 Email transaksional
+
+```env
+TRAVELO_EMAIL_NOTIFICATIONS=true
+```
+
+- Tiga email: bukti pembayaran (`BookingPaidMail`), perubahan tanggal disetujui (`BookingRescheduledMail`), dan refund terkirim (`RefundCompletedMail`).
+- Dikirim lewat queue (`Mail::to()->queue()`), jadi butuh queue worker (lihat §7.2).
+- Email receipt hanya dikirim pada transisi `pending` → `paid`; webhook ulang tidak mengirim ulang.
+- Tidak pernah memuat token QR atau kode cadangan; traveller diarahkan membuka e-ticket di aplikasi.
+- Kegagalan email hanya dicatat di log dan tidak mengubah status pembayaran/tanggal/refund.
+- `TRAVELO_EMAIL_NOTIFICATIONS=false` mematikan semuanya tanpa mengubah konfigurasi mail.
+
 ### 9.7 Laporan
 
 ```env
@@ -509,6 +572,25 @@ TRAVELO_ADMIN_NAME="Admin Travelo"
 TRAVELO_ADMIN_PASSWORD=ganti-dengan-password-kuat
 TRAVELO_ADMIN_FIREBASE_UID=
 ```
+
+### 9.9 Legal publik
+
+```env
+TRAVELO_LEGAL_ENTITY=
+TRAVELO_LEGAL_EMAIL=
+TRAVELO_LEGAL_ADDRESS=
+TRAVELO_TERMS_VERSION=2026-11-10
+TRAVELO_LEGAL_UPDATED_AT=2026-11-10
+# Versi kebijakan privasi = versi persetujuan yang disimpan saat daftar
+TRAVELO_PRIVACY_VERSION=2026-10-22
+```
+
+- Halaman publik tanpa login: `/terms` (Syarat & Ketentuan) dan `/privacy` (Kebijakan Privasi), tersedia dalam `?lang=id|en` (default mengikuti `APP_LOCALE`).
+- Halaman privasi menampilkan `TRAVELO_PRIVACY_VERSION` — versi yang sama dengan persetujuan traveller saat mendaftar.
+- Isi teks ada di `lang/id/legal.php` dan `lang/en/legal.php`; versi Bahasa Indonesia yang mengikat.
+- Nama badan usaha, email, dan alamat tampil di blok kontak. Jika kosong, fallback ke nama aplikasi dan `MAIL_FROM_ADDRESS`; isi sebelum produksi.
+- Tautan tersedia di: layar daftar Android (Read terms / Privacy policy), Help & support di Profil, footer login admin, dan footer setiap email transaksional.
+- URL di Android dibangun `LegalLinks` dari `BASE_URL`, jadi ikut host tunnel/produksi tanpa build ulang.
 
 Password admin minimal 12 karakter.
 
@@ -530,7 +612,7 @@ Password admin minimal 12 karakter.
 |---|---|
 | `auth:sanctum` | Melindungi endpoint API traveller. |
 | `optional.sanctum` | Menempelkan user bila token valid, tanpa mewajibkan token (katalog + `is_wishlisted`). |
-| `auth` + `permission:<nama>` | Halaman portal admin/owner; permission adalah satu-satunya kebenaran (tidak menumpuk `role:` di route portal). |
+| `auth` + `permission:<nama>` | Halaman portal admin/owner; permission adalah satu-satunya kebenaran (tidak menumpuk `role:` di route portal). `scanner.history` = riwayat scan sendiri (gate staff), `scanner.history.all` = log scan global (admin & manager). |
 | `auth` + `active` | Menolak akun yang dinonaktifkan (web login & token API); token Cabut saat dinonaktifkan. |
 | `throttle:*` | Rate limit per endpoint sensitif. |
 
@@ -635,8 +717,8 @@ Endpoint katalog publik tetap bisa diakses tanpa token. Jika token Sanctum valid
 | `POST` | `/bookings` | Buat booking. |
 | `GET` | `/bookings/{id}` | Detail booking. |
 | `GET` | `/bookings/{id}/e-ticket` | Ambil e-ticket. |
-| `GET` | `/bookings/{id}/change-requests` | Riwayat permintaan pembatalan. |
-| `POST` | `/bookings/{id}/change-requests` | Ajukan pembatalan. |
+| `GET` | `/bookings/{id}/change-requests` | Riwayat permintaan pembatalan/perubahan tanggal. |
+| `POST` | `/bookings/{id}/change-requests` | Ajukan `cancellation` atau `reschedule` (`requested_date` wajib untuk reschedule). |
 | `GET` | `/bookings/{id}/refund-preview` | Estimasi refund sebelum pengajuan. |
 | `POST` | `/device-tokens` | Daftarkan token FCM. |
 | `DELETE` | `/device-tokens` | Hapus token FCM. |
@@ -680,7 +762,8 @@ Prefix: `/admin`
 | Pengguna | `admin.users.index` |
 | Ulasan | `admin.reviews.index`, `admin.reviews.moderate` |
 | Scanner | `admin.scanner`, `admin.tickets.redeem` |
-| Reissue / dokumen | `admin.tickets.reissue`, `admin.visitors.document-review` |
+| Reissue / dokumen | `admin.tickets.reissue`, `admin.visitors.index`, `admin.visitors.document-review`, `admin.visitors.document` |
+| Log scan | `admin.scanner.history` (permission `scanner.history.all`) |
 | Activity log | `admin.activity-logs.index` |
 | Import/Export | `admin.import.*`, `admin.export.*` |
 | Kelola owner | `admin.owners.*` |
@@ -701,6 +784,13 @@ Prefix: `/owner`
 | Staf | `owner.staff.*` |
 | Profil | `owner.profile.*` |
 | Laporan check-in | `owner.laporan.index`, `owner.laporan.export` |
+
+### 11.7 Halaman publik (web, tanpa login)
+
+| Halaman | Route | Keterangan |
+|---|---|---|
+| Syarat & Ketentuan | `legal.terms` (`/terms`) | `?lang=id|en`; versi dari `TRAVELO_TERMS_VERSION` |
+| Kebijakan Privasi | `legal.privacy` (`/privacy`) | `?lang=id|en`; versi dari `TRAVELO_PRIVACY_VERSION` (sama dengan consent pendaftaran) |
 
 ---
 
@@ -745,9 +835,9 @@ Pilih paket & tanggal
 5. Token hanya dapat diredeem satu kali; scan kedua ditolak.
 6. Setelah redeem, status tiket menjadi `used` dan push notification dikirim.
 
-### 12.3 Pembatalan dan refund
+### 12.3 Pembatalan, perubahan tanggal, dan refund
 
-1. Traveller mengirim permintaan lewat `POST /bookings/{id}/change-requests`.
+1. Traveller mengirim permintaan lewat `POST /bookings/{id}/change-requests` (`type = cancellation` atau `reschedule`).
 2. Booking **tidak berubah** selama status masih `pending`.
 3. Admin/owner menyetujui → booking menjadi `cancelled`.
 4. Saat persetujuan, `RefundPolicyService` menghitung refund dari **nominal yang benar-benar dibayar** (`bookings.total_price`, sudah termasuk diskon promo), lalu snapshot-nya disimpan di `booking_change_requests`:
@@ -766,6 +856,15 @@ Pilih paket & tanggal
 11. Semua transisi dicatat di `activity_logs` dan dikirim sebagai push notification.
 12. Nominal dan persentase snapshot ditampilkan di daftar/detail pembatalan panel admin & owner, serta pada kartu booking Android (`latest_change_request.refund_percentage` dan `refund_amount`). Setelah refund dikirim, `refund_reference` dan `refunded_at` juga tampil di detail booking Android.
 13. Backfill aditif untuk data lama: baris `refunded` yang `refund_amount`-nya masih `NULL` diisi dari `bookings.total_price` dengan persentase 100% (perilaku lama = refund penuh). Tidak ada baris yang dihapus atau ditimpa bila snapshot sudah ada.
+
+**Perubahan tanggal (reschedule)** memakai tabel yang sama dengan alur berbeda:
+
+1. Traveller memilih tanggal baru di Android; `RescheduleRules` memeriksa jendela tanggal sebelum request dikirim.
+2. Backend memvalidasi ulang jendela, menolak tanggal yang sama, dan mengecek sisa kursi tanggal baru (`AvailabilityService`) saat pengajuan.
+3. Booking tetap di tanggal lama selama `pending`.
+4. Approval admin mengunci baris paket, mengecek kursi sekali lagi, memindahkan `booking_date`, menaikkan `ticket_version` (QR/kode cadangan lama tidak valid), dan mengisi `refund_status = not_applicable`.
+5. Jika tanggal baru sudah penuh atau lewat, approval ditolak dan booking tidak berubah (satu transaksi, tanpa perubahan setengah jadi).
+6. Activity log menulis `Booking rescheduled by approved request` dengan `from_date`, `to_date`, dan versi tiket baru.
 
 ### 12.4 Ulasan terverifikasi
 
@@ -839,6 +938,7 @@ Agregat memakai `GROUP BY` di database (bukan N+1) dan indeks pelaporan. Payload
 | Tiket | `unused`, `used`, `expired` |
 | Ulasan | `published`, `hidden` |
 | Change request | `pending`, `approved`, `rejected`, `cancelled` |
+| Tipe change request | `cancellation`, `reschedule` |
 | Refund | `not_applicable`, `pending`, `processing`, `refunded`, `failed` |
 | Role | `traveller`, `admin`, `owner`, `manager`, `gate_staff` |
 
@@ -1174,9 +1274,11 @@ Command lain:
 - **Nilai refund laporan** memakai snapshot `booking_change_requests.refund_amount` (mendukung tier 100%/50%/0%). Baris `refunded` lama yang belum memiliki snapshot di-backfill dari `bookings.total_price` dengan asumsi refund penuh 100%.
 - **Export PDF laporan** berupa HTML siap cetak (Print → Save as PDF), belum file PDF biner.
 - **Release build Android** masih memakai URL ngrok bawaan dan `isMinifyEnabled = false`; konfigurasi produksi perlu disesuaikan.
-- **Reschedule/ubah tanggal tidak didukung**; pembatalan adalah satu-satunya perubahan booking.
-- **Daftar Favorit Saya** memuat maksimal 50 item per tab dan belum punya pagination bertahap.
 - **Queue worker produksi** untuk auto-refund belum dikonfigurasi.
+
+> **Sudah ditutup:** rekonsiliasi refund otomatis (`travelo:reconcile-refunds`,
+tiap 30 menit) dan pagination bertahap Favorit Saya (20 per halaman + tombol
+Load more).
 
 ### 19.2 Rekomendasi selanjutnya
 
@@ -1184,9 +1286,8 @@ Command lain:
 2. Aktifkan queue worker jika ingin auto-refund produksi.
 3. Uji auto-refund dan retry refund dengan Midtrans sandbox.
 4. Siapkan konfigurasi release Android (HTTPS, minify, signing).
-5. Tambahkan pagination bertahap untuk Favorit Saya.
-6. Tambahkan rekonsiliasi otomatis status refund dari webhook/status Midtrans agar `refunded` tidak perlu ditandai manual setelah auto-refund.
-7. Commit perubahan yang masih berada di working tree setelah review final.
+5. Uji rekonsiliasi refund pada transaksi Midtrans sandbox (logika sudah teruji dengan mock).
+6. Commit perubahan yang masih berada di working tree setelah review final.
 
 ---
 
@@ -1204,6 +1305,12 @@ Command lain:
 | [`docs/laporan-auto-return-payment-2026-10-22.md`](docs/laporan-auto-return-payment-2026-10-22.md) | Catatan auto-return pembayaran. |
 | [`docs/laporan-pengembangan-profil-2026-10-22.md`](docs/laporan-pengembangan-profil-2026-10-22.md) | Catatan pengembangan profil. |
 | [`docs/laporan-fitur-baru-2026-10-26.md`](docs/laporan-fitur-baru-2026-10-26.md) | Laporan refund bertingkat dan auto-refund. |
+| [`docs/laporan-reschedule-2026-11-10.md`](docs/laporan-reschedule-2026-11-10.md) | Laporan perubahan tanggal (reschedule) end-to-end. |
+| [`docs/laporan-operasional-queue-2026-11-10.md`](docs/laporan-operasional-queue-2026-11-10.md) | Laporan queue worker, scheduler, dan perintah `travelo:queue-status`. |
+| [`docs/laporan-email-transaksional-2026-11-10.md`](docs/laporan-email-transaksional-2026-11-10.md) | Laporan email transaksional traveller (receipt, reschedule, refund). |
+| [`docs/laporan-operasional-admin-2026-11-10.md`](docs/laporan-operasional-admin-2026-11-10.md) | Laporan antrean review dokumen dan log scan admin. |
+| [`docs/laporan-legal-2026-11-10.md`](docs/laporan-legal-2026-11-10.md) | Laporan halaman legal publik (syarat & privasi). |
+| [`docs/laporan-penyelesaian-gap-2026-11-10.md`](docs/laporan-penyelesaian-gap-2026-11-10.md) | Laporan rekonsiliasi refund, pagination favorit, dan verifikasi UI staff. |
 
 ---
 
@@ -1218,6 +1325,6 @@ Command lain:
 | Push + deep link | Terimplementasi dan teruji parser/payload; verifikasi perangkat tertunda. |
 | Refund bertingkat | Terimplementasi dan teruji; auto-refund nyata tertunda. |
 | Dokumentasi | Lengkap (README, DOKUMENTASI, PROYEK, docs/). |
-| Git | Perubahan masih di working tree; belum di-commit. |
+| Git | Perubahan direview per fitur; commit dibuat setelah verifikasi. |
 
 > **Catatan:** Proyek berada dalam tahap pengembangan aktif. Tidak ada commit, push, reset, atau operasi database destruktif yang dilakukan pada pass terakhir.
