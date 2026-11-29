@@ -39,6 +39,7 @@ Dokumen ini adalah ikhtisar project. Panduan operasional yang lebih rinci (setup
 - **Promo & voucher** — masukkan kode di ringkasan booking; server memvalidasi dan menghitung subtotal, diskon, dan total. Kode yang sudah dipakai bisa dilepas, dan kuota dilepas kembali bila booking dibatalkan.
 - **Booking** — pilih tanggal dan jumlah pelancong, lihat sisa kuota per tanggal, isi identitas setiap pengunjung, unggah dokumen identitas, dan setujui konsen privasi.
 - **Pembayaran** - Midtrans Snap di dalam WebView, batas waktu bayar dengan hitung mundur berbasis jam server, auto-expire booking yang belum dibayar, polling status ke backend, auto-return setelah status `paid/confirmed`, serta retry sinkronisasi.
+- **Kalender kunjungan** — `GET /api/bookings/{id}/calendar.ics` menghasilkan file `.ics` berisi tanggal, titik kumpul, jam kunjungan, dan kontak operator, siap masuk kalender HP.
 - **Waitlist tanggal penuh** — traveller bisa minta notifikasi saat kursi kembali tersedia; waitlist tidak memesan kursi, dan notifikasi dikirim oleh `travelo:notify-waitlist` tiap 15 menit.
 - **Harga rombongan** — dewasa/anak/bayi punya tarif sendiri per paket; pembagian traveller divalidasi server dan totalnya dihitung di dalam transaksi booking.
 - **E-ticket** — QR token ditandatangani server, hanya terbit setelah pembayaran terkonfirmasi dan dokumen pengunjung lengkap; menampilkan jam kunjungan, titik kumpul, dan kontak operator (diisi per paket).

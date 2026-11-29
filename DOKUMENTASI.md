@@ -684,6 +684,16 @@ Invoice menampilkan rincian per kategori (mis. `1 x Rp 500.000`), dan aplikasi
 Android punya tiga stepper (Dewasa/Anak/Bayi) dengan pratinjau total yang
 mengikuti aturan yang sama.
 
+### Kalender kunjungan (.ics)
+
+`GET /api/bookings/{id}/calendar.ics` mengembalikan `text/calendar` untuk
+booking yang sudah lunas (ownership dicek lewat relasi user, booking orang lain
+→ 404, belum lunas → 409). Isinya: `DTSTART`/`DTEND` sepanjang tanggal
+kunjungan, `SUMMARY` judul paket, `LOCATION` titik kumpul + destinasi/kota, dan
+`DESCRIPTION` berisi jam kunjungan, operator, nomor kontak, serta pengingat
+membuka e-ticket. Koma/titik koma di-*escape* dan baris panjang dilipat sesuai
+RFC 5545.
+
 ### Waitlist tanggal penuh
 
 `POST /api/waitlist` menyimpan keinginan traveller untuk diberi tahu bila

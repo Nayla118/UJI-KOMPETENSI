@@ -1331,6 +1331,7 @@ Load more).
 | [`docs/laporan-info-hari-h-2026-11-10.md`](docs/laporan-info-hari-h-2026-11-10.md) | Laporan info hari-H (jam kunjungan, titik kumpul, kontak operator) di tiket dan email. |
 | [`docs/laporan-harga-rombongan-2026-11-10.md`](docs/laporan-harga-rombongan-2026-11-10.md) | Laporan harga dewasa/anak/bayi. |
 | [`docs/laporan-waitlist-2026-11-10.md`](docs/laporan-waitlist-2026-11-10.md) | Laporan waitlist tanggal penuh. |
+| [`docs/laporan-kalender-2026-11-10.md`](docs/laporan-kalender-2026-11-10.md) | Laporan file kalender `.ics`. |
 
 ---
 

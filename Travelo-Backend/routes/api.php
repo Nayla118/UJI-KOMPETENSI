@@ -98,6 +98,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         ->middleware('throttle:60,1');
     Route::get('/bookings/{id}/invoice/download', [InvoiceController::class, 'download'])
         ->middleware('throttle:10,1');
+    Route::get('/bookings/{id}/calendar.ics', [InvoiceController::class, 'calendar'])
+        ->middleware('throttle:20,1');
 
     // Cancellation requests. A request is advisory until an admin approves it;
     // the booking itself is only changed server-side.
