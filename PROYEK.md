@@ -1332,6 +1332,7 @@ Load more).
 | [`docs/laporan-harga-rombongan-2026-11-10.md`](docs/laporan-harga-rombongan-2026-11-10.md) | Laporan harga dewasa/anak/bayi. |
 | [`docs/laporan-waitlist-2026-11-10.md`](docs/laporan-waitlist-2026-11-10.md) | Laporan waitlist tanggal penuh. |
 | [`docs/laporan-kalender-2026-11-10.md`](docs/laporan-kalender-2026-11-10.md) | Laporan file kalender `.ics`. |
+| [`docs/laporan-bedah-log-2026-11-10.md`](docs/laporan-bedah-log-2026-11-10.md) | Hasil bedah log, queue, preflight, dan build. |
 
 ---
 
