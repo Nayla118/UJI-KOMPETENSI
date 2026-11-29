@@ -27,10 +27,17 @@
 -keepattributes *Annotation*
 -keep class com.squareup.okhttp.** { *; }
 -keep interface com.squareup.okhttp.** { *; }
--keep class retrofit.** { *; }
--keepclasseswithmembers class * {
-    @retrofit.http.<methods> <methods>;
+-keep class retrofit2.** { *; }
+
+# Retrofit annotations must survive R8: the parser looks them up by name at
+# runtime. R8 rejects the old `@retrofit.http.<methods>` placeholder syntax.
+-keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
+-keepclassmembers,allowshrinking,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
 }
+-dontwarn retrofit2.**
+-dontwarn javax.annotation.**
+-dontwarn org.codehaus.mojo.animal_sniffer.**
 
 # OkHttp
 -keep class okhttp3.** { *; }

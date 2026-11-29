@@ -110,9 +110,11 @@ android {
                 "\"$effectiveReleaseBaseUrl\""
             )
             signingConfig = signingConfigs.findByName("release")
-            // Kept off until the app has been exercised on a real device with
-            // R8 enabled; enabling it blind is how release-only crashes ship.
-            isMinifyEnabled = false
+            // R8 + resource shrinking are enabled and verified with
+            // `assembleRelease`; proguard-rules.pro keeps the reflection-based
+            // pieces (Gson models, Retrofit, Firebase, Hilt) intact.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
