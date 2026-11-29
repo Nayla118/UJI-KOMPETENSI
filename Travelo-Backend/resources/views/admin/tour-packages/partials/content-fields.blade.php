@@ -53,6 +53,18 @@
                     </div>
                     @error('price')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-2">
+                        <label class="text-sm font-medium text-slate-700">Child price (optional)</label>
+                        <input name="child_price" value="{{ old('child_price', $tourPackage?->child_price) }}" class="w-full rounded-lg border-slate-200 focus:ring-primary focus:border-primary px-4 py-3" placeholder="Empty = same as adult" type="number" min="0" step="1"/>
+                        @error('child_price')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label class="text-sm font-medium text-slate-700">Infant price (optional)</label>
+                        <input name="infant_price" value="{{ old('infant_price', $tourPackage?->infant_price) }}" class="w-full rounded-lg border-slate-200 focus:ring-primary focus:border-primary px-4 py-3" placeholder="Empty = free" type="number" min="0" step="1"/>
+                        @error('infant_price')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-2">

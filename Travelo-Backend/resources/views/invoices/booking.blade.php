@@ -875,16 +875,29 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>
-                            <div class="item-title">{{ $invoice['tour_package']['title'] ?: 'Paket wisata' }}</div>
-                            @if ($destinationLabel)
-                                <div class="item-sub">{{ $destinationLabel }}</div>
-                            @endif
-                        </td>
-                        <td>{{ $peopleLabel }}</td>
-                        <td class="num">{{ $money($invoice['subtotal_amount']) }}</td>
-                    </tr>
+                    @forelse ($invoice['travellers'] as $line)
+                        <tr>
+                            <td>
+                                <div class="item-title">{{ $invoice['tour_package']['title'] ?: 'Paket wisata' }} — {{ $line['label'] }}</div>
+                                @if ($destinationLabel)
+                                    <div class="item-sub">{{ $destinationLabel }}</div>
+                                @endif
+                            </td>
+                            <td>{{ $line['count'] }} x {{ $money($line['unit_price']) }}</td>
+                            <td class="num">{{ $money($line['amount']) }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td>
+                                <div class="item-title">{{ $invoice['tour_package']['title'] ?: 'Paket wisata' }}</div>
+                                @if ($destinationLabel)
+                                    <div class="item-sub">{{ $destinationLabel }}</div>
+                                @endif
+                            </td>
+                            <td>{{ $peopleLabel }}</td>
+                            <td class="num">{{ $money($invoice['subtotal_amount']) }}</td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
 

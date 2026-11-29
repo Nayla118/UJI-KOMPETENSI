@@ -208,6 +208,8 @@ class TourPackageController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
+            'child_price' => 'nullable|numeric|min:0',
+            'infant_price' => 'nullable|numeric|min:0',
             'duration_days' => 'required|integer|min:1',
             'max_people' => 'required|integer|min:1',
             'image' => 'nullable|image|mimetypes:image/jpeg,image/png,image/webp,image/gif|max:4096',

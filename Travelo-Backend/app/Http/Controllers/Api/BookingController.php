@@ -17,6 +17,7 @@ use App\Services\RefundPolicyService;
 use App\Services\ReviewService;
 use App\Services\SavedIdentityService;
 use App\Services\TicketService;
+use App\Services\TripPricingService;
 use App\Services\VisitorIdentityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,8 @@ class BookingController extends Controller
         protected ReviewService $reviews,
         protected AvailabilityService $availability,
         protected PromoService $promos,
-        protected RefundPolicyService $refundPolicy
+        protected RefundPolicyService $refundPolicy,
+        protected TripPricingService $pricing
     ) {}
 
     /**
@@ -227,6 +229,9 @@ class BookingController extends Controller
             'tour_package_id' => 'required|exists:tour_packages,id',
             'booking_date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'people_count' => 'required|integer|min:1',
+            'adult_count' => 'sometimes|integer|min:0|max:50',
+            'child_count' => 'sometimes|integer|min:0|max:50',
+            'infant_count' => 'sometimes|integer|min:0|max:50',
             'promo_code' => 'nullable|string|max:64',
             'visitors' => 'sometimes|array|min:1',
             'visitors.*.name' => 'required|string|min:2|max:100',
@@ -255,6 +260,32 @@ class BookingController extends Controller
                 'success' => false,
                 'message' => 'Maximum '.$tourPackage->max_people.' people allowed',
             ], 422);
+        }
+
+        // Party split drives pricing only; people_count still consumes quota.
+        // Requests without a split are treated as all-adult (older clients).
+        [$adults, $children, $infants] = $this->pricing->countsFromInput(
+            $request->only(['adult_count', 'child_count', 'infant_count']),
+            (int) $request->people_count
+        );
+        $splitInput = $request->hasAny(['adult_count', 'child_count', 'infant_count'])
+            && ($request->filled('adult_count') || $request->filled('child_count') || $request->filled('infant_count'));
+
+        if ($splitInput) {
+            $splitErrors = $this->pricing->validateSplit(
+                (int) $request->people_count,
+                $adults,
+                $children,
+                $infants
+            );
+
+            if ($splitErrors !== []) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation error',
+                    'errors' => $splitErrors,
+                ], 422);
+            }
         }
 
         $visitors = $input['visitors'] ?? null;
@@ -350,7 +381,7 @@ class BookingController extends Controller
         $promoInput = trim((string) $request->input('promo_code', ''));
 
         try {
-            $booking = DB::transaction(function () use ($request, $visitors, $hasVisitors, $promoInput, $reuseSavedDocument, $savedIdentity) {
+            $booking = DB::transaction(function () use ($request, $visitors, $hasVisitors, $promoInput, $reuseSavedDocument, $savedIdentity, $adults, $children, $infants) {
                 // Serialize bookings for this package. Without the row lock two
                 // simultaneous requests could both see the last seat as free.
                 $package = TourPackage::query()
@@ -364,7 +395,13 @@ class BookingController extends Controller
                     (int) $request->people_count
                 );
 
-                $subtotal = $this->promos->subtotal($package, (int) $request->people_count);
+                $subtotal = $this->promos->subtotal(
+                    $package,
+                    (int) $request->people_count,
+                    $adults,
+                    $children,
+                    $infants
+                );
                 $promo = null;
                 $discount = 0.0;
 
@@ -378,7 +415,10 @@ class BookingController extends Controller
                         $package,
                         (int) $request->people_count,
                         (string) $request->booking_date,
-                        true
+                        true,
+                        $adults,
+                        $children,
+                        $infants
                     );
 
                     if (! $promoResult['ok']) {
@@ -401,6 +441,9 @@ class BookingController extends Controller
                     'tour_package_id' => $package->id,
                     'booking_date' => $request->booking_date,
                     'people_count' => $request->people_count,
+                    'adult_count' => $adults,
+                    'child_count' => $children,
+                    'infant_count' => $infants,
                     'subtotal_amount' => $subtotal,
                     'discount_amount' => $discount,
                     'promo_code_id' => $promo?->id,
@@ -619,6 +662,9 @@ class BookingController extends Controller
                 'tour_title' => $booking->tourPackage?->title,
                 'booking_date' => $booking->booking_date?->toDateString(),
                 'people_count' => $booking->people_count,
+                'adult_count' => (int) $booking->adult_count,
+                'child_count' => (int) $booking->child_count,
+                'infant_count' => (int) $booking->infant_count,
                 'holder_name' => $request->user()->name,
                 'subtotal_amount' => $booking->effectiveSubtotal(),
                 'discount_amount' => (float) $booking->discount_amount,
@@ -698,6 +744,9 @@ class BookingController extends Controller
                 'payment_status' => $state['payment_status'],
                 'booking_status' => $state['booking_status'],
                 'people_count' => $booking->people_count,
+                'adult_count' => (int) $booking->adult_count,
+                'child_count' => (int) $booking->child_count,
+                'infant_count' => (int) $booking->infant_count,
                 'holder_name' => $booking->user?->name,
             ],
         ]);

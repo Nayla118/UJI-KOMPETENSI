@@ -37,6 +37,9 @@ class Booking extends Model
         'tour_package_id',
         'booking_date',
         'people_count',
+        'adult_count',
+        'child_count',
+        'infant_count',
         'subtotal_amount',
         'discount_amount',
         'promo_code_id',
@@ -60,6 +63,9 @@ class Booking extends Model
         'payment_expires_at' => 'datetime',
         'ticket_used_at' => 'datetime',
         'ticket_version' => 'integer',
+        'adult_count' => 'integer',
+        'child_count' => 'integer',
+        'infant_count' => 'integer',
         'privacy_consent_at' => 'datetime',
     ];
 

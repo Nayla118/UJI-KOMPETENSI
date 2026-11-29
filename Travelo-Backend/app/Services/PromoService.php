@@ -57,9 +57,12 @@ class PromoService
         TourPackage $package,
         int $people,
         ?string $date = null,
-        bool $lock = false
+        bool $lock = false,
+        ?int $adults = null,
+        ?int $children = null,
+        ?int $infants = null
     ): array {
-        $subtotal = $this->subtotal($package, $people);
+        $subtotal = $this->subtotal($package, $people, $adults, $children, $infants);
         $normalized = PromoCode::normalizeCode($code);
 
         if ($normalized === '') {
@@ -280,9 +283,30 @@ class PromoService
         });
     }
 
-    public function subtotal(TourPackage $package, int $people): float
-    {
-        return round((float) $package->price * max(1, $people), 2);
+    /**
+     * Party subtotal. Omitting the split keeps the historical "everyone pays
+     * the adult price" behaviour, so promo previews and older clients stay
+     * consistent with the total the booking endpoint computes.
+     */
+    public function subtotal(
+        TourPackage $package,
+        int $people,
+        ?int $adults = null,
+        ?int $children = null,
+        ?int $infants = null
+    ): float {
+        if ($adults === null && $children === null && $infants === null) {
+            $adults = max(1, $people);
+            $children = 0;
+            $infants = 0;
+        }
+
+        return app(TripPricingService::class)->subtotal(
+            $package,
+            (int) $adults,
+            (int) $children,
+            (int) $infants
+        );
     }
 
     /**

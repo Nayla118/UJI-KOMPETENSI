@@ -50,6 +50,10 @@ data class BookingUiState(
     val promoTotal: Double = 0.0,
     val promoLoading: Boolean = false,
     val promoError: String? = null,
+    // Optional child/infant rates for the package being booked, used only for
+    // the local price preview. The server recomputes the final total.
+    val childPrice: Int? = null,
+    val infantPrice: Int? = null,
     val error: String? = null
 )
 
@@ -78,6 +82,7 @@ class BookingViewModel @Inject constructor(
     // Monotonic id so a slow promo preview can never overwrite a newer one
     // (or a preview the user already cleared).
     private var promoRequestSeq = 0
+    private var priceTiersLoaded = false
 
     init {
         _uiState.value = BookingUiState(bookerName = sessionManager.userName.orEmpty())
@@ -89,6 +94,28 @@ class BookingViewModel @Inject constructor(
      * block closed/full dates before the booking request is sent. A failure
      * is non-fatal: the server still validates capacity on submit.
      */
+    fun loadPriceTiers(tourPackageId: Int) {
+        if (tourPackageId <= 0 || priceTiersLoaded) return
+        priceTiersLoaded = true
+
+        viewModelScope.launch {
+            when (val result = repository.getTourPackageDetail(tourPackageId)) {
+                is Resource.Success<*> -> {
+                    val detail = result.data as? com.naylaaisyah.traveloapp.data.models.TourPackageDetail
+                    _uiState.value = _uiState.value.copy(
+                        childPrice = detail?.childPrice,
+                        infantPrice = detail?.infantPrice
+                    )
+                }
+                is Resource.Error<*> -> {
+                    // Preview only; keep the single adult price fallback.
+                    priceTiersLoaded = false
+                }
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
     fun loadAvailability(tourPackageId: Int, month: String, people: Int) {
         if (tourPackageId <= 0 || month.isBlank()) return
 
@@ -259,7 +286,10 @@ class BookingViewModel @Inject constructor(
         visitors: List<VisitorInput> = emptyList(),
         documents: List<VisitorDocumentInput?> = emptyList(),
         reuseSavedIdentityDocument: Boolean = false,
-        promoCode: String? = null
+        promoCode: String? = null,
+        adultCount: Int? = null,
+        childCount: Int? = null,
+        infantCount: Int? = null
     ) {
         val userId = sessionManager.userId
         val token = sessionManager.authToken
@@ -305,6 +335,9 @@ class BookingViewModel @Inject constructor(
         val bookingRequest = BookingRequest(
             tourPackageId = tourPackageId,
             peopleCount = peopleCount,
+            adultCount = adultCount,
+            childCount = childCount,
+            infantCount = infantCount,
             bookingDate = bookingDate,
             promoCode = promoCode?.trim()?.takeIf { it.isNotEmpty() },
             specialRequests = specialRequests?.trim()?.takeIf { it.isNotEmpty() },

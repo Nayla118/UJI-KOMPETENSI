@@ -664,6 +664,26 @@ Laporan audit dan test plan lengkap ada di
 Laporan scanner dan riwayat tiket ada di
 [`docs/laporan-scanner-tiket-2026-10-21.md`](docs/laporan-scanner-tiket-2026-10-21.md).
 
+### Harga dewasa, anak, dan bayi
+
+`tour_packages.price` adalah tarif dewasa. Dua kolom opsional menambah tarif
+lain: `child_price` (kosong = ikut harga dewasa) dan `infant_price` (kosong =
+gratis). Booking menyimpan pembagian `adult_count` / `child_count` /
+`infant_count`, dengan aturan:
+
+- minimal 1 dewasa dan `adult + child + infant = people_count`;
+- `people_count` tetap total yang memakan kuota tanggal dan yang dicocokkan
+  dengan jumlah baris pengunjung;
+- subtotal = dewasa×`price` + anak×`child_price` + bayi×`infant_price`,
+  dihitung di dalam transaksi dan tidak pernah dari angka klien;
+- promo memakai subtotal yang sama (persentase/fixed dihitung setelahnya);
+- booking lama dimigrasi dengan `adult_count = people_count` sehingga harganya
+  tidak berubah.
+
+Invoice menampilkan rincian per kategori (mis. `1 x Rp 500.000`), dan aplikasi
+Android punya tiga stepper (Dewasa/Anak/Bayi) dengan pratinjau total yang
+mengikuti aturan yang sama.
+
 ### Info hari-H di tiket
 
 Kolom `tour_packages.visit_time`, `operator_name`, `operator_phone`, dan

@@ -32,6 +32,8 @@ class TourPackageResource extends JsonResource
             'description' => $this->description,
             'price' => (float) $this->price,
             'price_formatted' => 'Rp '.number_format($this->price, 0, ',', '.'),
+            'child_price' => $this->child_price !== null ? (float) $this->child_price : null,
+            'infant_price' => $this->infant_price !== null ? (float) $this->infant_price : null,
             'duration_days' => (int) $this->duration_days,
             'max_people' => (int) $this->max_people,
             'image' => $this->imageUrl,

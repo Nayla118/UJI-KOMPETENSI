@@ -39,6 +39,7 @@ Dokumen ini adalah ikhtisar project. Panduan operasional yang lebih rinci (setup
 - **Promo & voucher** — masukkan kode di ringkasan booking; server memvalidasi dan menghitung subtotal, diskon, dan total. Kode yang sudah dipakai bisa dilepas, dan kuota dilepas kembali bila booking dibatalkan.
 - **Booking** — pilih tanggal dan jumlah pelancong, lihat sisa kuota per tanggal, isi identitas setiap pengunjung, unggah dokumen identitas, dan setujui konsen privasi.
 - **Pembayaran** - Midtrans Snap di dalam WebView, batas waktu bayar dengan hitung mundur berbasis jam server, auto-expire booking yang belum dibayar, polling status ke backend, auto-return setelah status `paid/confirmed`, serta retry sinkronisasi.
+- **Harga rombongan** — dewasa/anak/bayi punya tarif sendiri per paket; pembagian traveller divalidasi server dan totalnya dihitung di dalam transaksi booking.
 - **E-ticket** — QR token ditandatangani server, hanya terbit setelah pembayaran terkonfirmasi dan dokumen pengunjung lengkap; menampilkan jam kunjungan, titik kumpul, dan kontak operator (diisi per paket).
 - **Pembatalan** — traveller mengirim permintaan pembatalan; booking baru berubah setelah admin menyetujui. Status dan catatan admin tampil di kartu booking.
 - **Perubahan tanggal** — pindah tanggal lewat date picker; booking hanya berpindah setelah admin menyetujui dan tanggal baru masih punya kursi. Tiket lama otomatis tidak valid.
@@ -446,7 +447,7 @@ Kode promo divalidasi dan dihitung sepenuhnya di server. `POST /api/promos/valid
 | Batas | `min_transaction`, `usage_limit` (null = tanpa batas), `per_user_limit` |
 | Jadwal | `starts_at` / `expires_at`; `is_active` untuk mengaktifkan/menonaktifkan |
 | Cakupan | Opsional `tour_package_id` dan/atau `destination_id` |
-| Harga | `subtotal_amount` = harga paket × jumlah orang; `discount_amount` tidak pernah melebihi subtotal; `total_price` tidak pernah negatif |
+| Harga | `subtotal_amount` dihitung dari pembagian rombongan: dewasa × `price`, anak × `child_price` (kosong = harga dewasa), bayi × `infant_price` (kosong = gratis); `discount_amount` tidak pernah melebihi subtotal; `total_price` tidak pernah negatif |
 | Pembatalan/kedaluwarsa | Redemption ditandai `released` dan `used_count` dikurangi sekali saja (idempoten, tidak pernah negatif) |
 | Midtrans | `gross_amount` selalu memakai `total_price` final; baris `PROMO` negatif hanya untuk rincian |
 

@@ -90,6 +90,14 @@ class InvoiceService
                 'operator_phone' => $tourPackage?->operator_phone,
             ],
             'people_count' => (int) $booking->people_count,
+            'travellers' => $tourPackage === null
+                ? []
+                : app(TripPricingService::class)->breakdown(
+                    $tourPackage,
+                    (int) ($booking->adult_count ?: $booking->people_count),
+                    (int) $booking->child_count,
+                    (int) $booking->infant_count
+                ),
             'currency' => 'IDR',
             // Legacy bookings never stored a subtotal; effectiveSubtotal()
             // derives it from total + discount.

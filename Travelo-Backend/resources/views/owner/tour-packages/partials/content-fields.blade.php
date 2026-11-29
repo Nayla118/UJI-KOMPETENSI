@@ -44,6 +44,18 @@
                     class="w-full pl-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none">
             </div>
             <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Harga anak</label>
+                <input type="number" name="child_price" min="0" value="{{ old('child_price', $tourPackage?->child_price) }}"
+                    placeholder="Kosongkan = harga dewasa"
+                    class="w-full pl-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Harga bayi</label>
+                <input type="number" name="infant_price" min="0" value="{{ old('infant_price', $tourPackage?->infant_price) }}"
+                    placeholder="Kosongkan = gratis"
+                    class="w-full pl-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none">
+            </div>
+            <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Durasi (hari) <span class="text-red-500">*</span></label>
                 <input type="number" name="duration_days" value="{{ old('duration_days', $tourPackage?->duration_days ?? 1) }}" required min="1"
                     class="w-full pl-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none">

@@ -25,6 +25,9 @@ class PromoController extends Controller
             'tour_package_id' => 'required|integer|exists:tour_packages,id',
             'people' => 'required|integer|min:1',
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'adult_count' => 'sometimes|integer|min:0|max:50',
+            'child_count' => 'sometimes|integer|min:0|max:50',
+            'infant_count' => 'sometimes|integer|min:0|max:50',
         ]);
 
         if ($validator->fails()) {
@@ -44,12 +47,24 @@ class PromoController extends Controller
             ], 422);
         }
 
+        $party = $request->hasAny(['adult_count', 'child_count', 'infant_count'])
+            ? [
+                'adult_count' => max(0, $request->integer('adult_count')),
+                'child_count' => max(0, $request->integer('child_count')),
+                'infant_count' => max(0, $request->integer('infant_count')),
+            ]
+            : null;
+
         $result = $this->promos->validate(
             (string) $request->input('code'),
             $request->user(),
             $package,
             $request->integer('people'),
-            (string) $request->input('date')
+            (string) $request->input('date'),
+            false,
+            $party['adult_count'] ?? null,
+            $party['child_count'] ?? null,
+            $party['infant_count'] ?? null
         );
 
         if (! $result['ok']) {

@@ -16,6 +16,8 @@ class TourPackage extends Model
         'title',
         'description',
         'price',
+        'child_price',
+        'infant_price',
         'duration_days',
         'max_people',
         'image',
@@ -32,6 +34,8 @@ class TourPackage extends Model
 
     protected $casts = [
         'price' => 'decimal:2',
+        'child_price' => 'decimal:2',
+        'infant_price' => 'decimal:2',
         'inclusions' => 'array',
         'exclusions' => 'array',
         'meeting_latitude' => 'decimal:7',

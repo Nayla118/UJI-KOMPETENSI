@@ -113,6 +113,10 @@ data class TourPackage(
     val description: String? = null,
     val image: String? = null,
     val price: Int,
+    @SerializedName("child_price")
+    val childPrice: Int? = null,
+    @SerializedName("infant_price")
+    val infantPrice: Int? = null,
     @SerializedName("duration_days")
     val durationDays: Int,
     @SerializedName("destination_id")
@@ -160,6 +164,10 @@ data class TourPackageDetail(
     val description: String? = null,
     val image: String? = null,
     val price: Int,
+    @SerializedName("child_price")
+    val childPrice: Int? = null,
+    @SerializedName("infant_price")
+    val infantPrice: Int? = null,
     @SerializedName("duration_days")
     val durationDays: Int,
     @SerializedName("max_people")
@@ -233,6 +241,12 @@ data class Booking(
     val tourPackageId: Int,
     @SerializedName("people_count")
     val peopleCount: Int,
+    @SerializedName("adult_count")
+    val adultCount: Int = 0,
+    @SerializedName("child_count")
+    val childCount: Int = 0,
+    @SerializedName("infant_count")
+    val infantCount: Int = 0,
     @SerializedName("total_price")
     val totalPrice: Double,
     @SerializedName("subtotal_amount")
@@ -664,6 +678,12 @@ data class BookingRequest(
     val tourPackageId: Int,
     @SerializedName("people_count")
     val peopleCount: Int,
+    @SerializedName("adult_count")
+    val adultCount: Int? = null,
+    @SerializedName("child_count")
+    val childCount: Int? = null,
+    @SerializedName("infant_count")
+    val infantCount: Int? = null,
     @SerializedName("booking_date")
     val bookingDate: String,
     @SerializedName("promo_code")

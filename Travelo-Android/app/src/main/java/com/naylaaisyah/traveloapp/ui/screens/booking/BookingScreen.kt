@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.naylaaisyah.traveloapp.data.availability.AvailabilityRules
+import com.naylaaisyah.traveloapp.data.booking.PartyPricing
 import com.naylaaisyah.traveloapp.data.models.VisitorDocumentInput
 import com.naylaaisyah.traveloapp.data.models.VisitorInput
 import com.naylaaisyah.traveloapp.ui.components.TraveloButton
@@ -112,6 +113,8 @@ fun BookingScreen(
     tourPackageTitle: String,
     tourPackagePrice: Int,
     tourPackageMaxPeople: Int = 10,
+    tourPackageChildPrice: Int? = null,
+    tourPackageInfantPrice: Int? = null,
     onBackClick: () -> Unit,
     onPaymentSuccess: (Int) -> Unit,
     onContinueToPayment: (Int) -> Unit = onPaymentSuccess,
@@ -122,7 +125,10 @@ fun BookingScreen(
     val scope = rememberCoroutineScope()
 
     var selectedDate by remember { mutableStateOf("") }
-    var peopleCount by remember { mutableIntStateOf(1) }
+    var adults by remember { mutableIntStateOf(1) }
+    var children by remember { mutableIntStateOf(0) }
+    var infants by remember { mutableIntStateOf(0) }
+    val peopleCount = adults + children + infants
     var specialRequests by remember { mutableStateOf("") }
     var promoInput by remember { mutableStateOf("") }
     var privacyConsent by remember { mutableStateOf(false) }
@@ -134,7 +140,16 @@ fun BookingScreen(
     val visitorForms = remember { mutableStateListOf(VisitorFormState()) }
 
     val maxPeople = if (tourPackageMaxPeople > 0) tourPackageMaxPeople else 10
-    val totalPrice = tourPackagePrice.toLong() * peopleCount
+    val childPrice = uiState.childPrice ?: tourPackageChildPrice
+    val infantPrice = uiState.infantPrice ?: tourPackageInfantPrice
+    val totalPrice = PartyPricing.total(
+        adultPrice = tourPackagePrice,
+        childPrice = childPrice,
+        infantPrice = infantPrice,
+        adults = adults,
+        children = children,
+        infants = infants
+    )
 
     // Availability is loaded per month. Unknown days never block the form;
     // the booking endpoint still enforces capacity atomically.
@@ -145,6 +160,7 @@ fun BookingScreen(
 
     LaunchedEffect(tourPackageId) {
         val month = SimpleDateFormat("yyyy-MM", Locale.US).format(Calendar.getInstance().time)
+        viewModel.loadPriceTiers(tourPackageId)
         viewModel.loadAvailability(tourPackageId, month, peopleCount)
     }
 
@@ -443,47 +459,36 @@ fun BookingScreen(
                 color = SurfaceWhite,
                 border = BorderStroke(1.dp, PlumBorder)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = TraveloSpacing.xs, vertical = TraveloSpacing.xxs),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (peopleCount == 1) "1 traveler" else "$peopleCount travelers",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = PlumInk,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = TraveloSpacing.xs)
+                Column(modifier = Modifier.padding(horizontal = TraveloSpacing.sm)) {
+                    PartyCounter(
+                        label = "Adults",
+                        helper = "Age 13+ · ${formatRupiah(tourPackagePrice)}",
+                        value = adults,
+                        minimum = 1,
+                        canIncrease = peopleCount < maxPeople,
+                        onDecrease = { if (adults > 1) adults-- },
+                        onIncrease = { if (peopleCount < maxPeople) adults++ }
                     )
-                    IconButton(
-                        onClick = { if (peopleCount > 1) peopleCount-- },
-                        enabled = peopleCount > 1
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Remove,
-                            contentDescription = "Remove one traveler",
-                            tint = if (peopleCount > 1) Rosewood else PlumMuted.copy(alpha = 0.4f)
+                    if (childPrice != null) {
+                        PartyCounter(
+                            label = "Children",
+                            helper = "Age 3-12 · ${formatRupiah(PartyPricing.childUnit(tourPackagePrice, childPrice))}",
+                            value = children,
+                            minimum = 0,
+                            canIncrease = peopleCount < maxPeople,
+                            onDecrease = { if (children > 0) children-- },
+                            onIncrease = { if (peopleCount < maxPeople) children++ }
                         )
                     }
-                    Text(
-                        text = "$peopleCount",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = PlumInk,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.width(32.dp)
+                    PartyCounter(
+                        label = "Infants",
+                        helper = if (PartyPricing.infantUnit(infantPrice) == 0) "Under 3 · Free" else "Under 3 · " + formatRupiah(PartyPricing.infantUnit(infantPrice)),
+                        value = infants,
+                        minimum = 0,
+                        canIncrease = peopleCount < maxPeople,
+                        onDecrease = { if (infants > 0) infants-- },
+                        onIncrease = { if (peopleCount < maxPeople) infants++ }
                     )
-                    IconButton(
-                        onClick = { if (peopleCount < maxPeople) peopleCount++ },
-                        enabled = peopleCount < maxPeople
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Add one traveler",
-                            tint = if (peopleCount < maxPeople) Rosewood else PlumMuted.copy(alpha = 0.4f)
-                        )
-                    }
                 }
             }
 
@@ -573,7 +578,11 @@ fun BookingScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "${formatRupiah(tourPackagePrice)} × $peopleCount",
+                            text = listOfNotNull(
+                                "$adults adult" + if (adults == 1) "" else "s",
+                                if (children > 0) "$children child" + if (children == 1) "" else "ren" else null,
+                                if (infants > 0) "$infants infant" + if (infants == 1) "" else "s" else null
+                            ).joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium,
                             color = PlumMuted
                         )
@@ -790,7 +799,10 @@ fun BookingScreen(
                                 documents = documents,
                                 reuseSavedIdentityDocument = visitorForms.firstOrNull()
                                     ?.usingSavedDocument == true,
-                                promoCode = uiState.promoCode
+                                promoCode = uiState.promoCode,
+                                adultCount = adults,
+                                childCount = children,
+                                infantCount = infants
                             )
                         }
                     }
