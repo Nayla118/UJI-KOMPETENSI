@@ -664,7 +664,19 @@ Laporan audit dan test plan lengkap ada di
 Laporan scanner dan riwayat tiket ada di
 [`docs/laporan-scanner-tiket-2026-10-21.md`](docs/laporan-scanner-tiket-2026-10-21.md).
 
+### Landing page publik
+
+`GET /` sekarang merender `resources/views/landing.blade.php`: hero, statistik
+destinasi/paket/booking, enam destinasi unggulan (dengan harga mulai), cara
+kerja tiga langkah, dan tautan ke panel admin serta halaman legal. Jika
+database belum dimigrasi, halaman tetap tampil dengan daftar kosong.
+
+Pencarian katalog Android berjalan otomatis saat mengetik (debounce 350 ms) dan
+tombol **Search** pada keyboard langsung mengeksekusi pencarian yang sama, tanpa
+perlu menekan tombol berulang.
+
 ### Harga dewasa, anak, dan bayi
+
 
 `tour_packages.price` adalah tarif dewasa. Dua kolom opsional menambah tarif
 lain: `child_price` (kosong = ikut harga dewasa) dan `infant_price` (kosong =
@@ -1322,7 +1334,7 @@ php artisan schedule:run
 
 Backend (`php artisan test`):
 
-- **497 passed**, 2.599 assertions.
+- **500 passed**, 2.610 assertions.
 - `AvailabilityTest`: 13 tes (kapasitas default/override, tanggal tutup,
   pelepasan kursi, endpoint publik, penolakan booking penuh/tutup, akses admin).
 - `BookingChangeRequestTest`: 14 tes (pengajuan pembatalan, tipe tidak
@@ -1437,7 +1449,7 @@ tidak ada N+1 saat menampilkan grid katalog.
 
 ### 13.4 Verifikasi
 
-- Backend: **497 passed**, 2.599 assertions; `WishlistTest` 12 tes / 72 assertions.
+- Backend: **500 passed**, 2.610 assertions; `WishlistTest` 12 tes / 72 assertions.
 - Android: **176 tes, 0 gagal**; `WishlistRulesTest` 13 tes untuk optimistic
   toggle, konfirmasi, rollback, override ganda, mapper key, dan merge halaman.
 - `lintDebug`: 0 error, 31 warning; `assembleDebug`: APK berhasil dibuat.

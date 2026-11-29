@@ -21,12 +21,38 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VisitorDocumentController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Staff\StaffScannerController;
+use App\Models\Booking;
+use App\Models\Destination;
+use App\Models\TourPackage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return redirect('/admin');
-});
+    try {
+        $destinations = Destination::query()
+            ->whereNotNull('image')
+            ->withMin('tourPackages as packages_min_price', 'price')
+            ->orderByDesc('is_popular')
+            ->orderByDesc('rating')
+            ->limit(6)
+            ->get();
+
+        $stats = [
+            'destinations' => Destination::count(),
+            'packages' => TourPackage::count(),
+            'bookings' => Booking::count(),
+        ];
+    } catch (Throwable $e) {
+        // A fresh install may not have migrated/seeded yet; the landing page
+        // must still render instead of throwing a 500.
+        report($e);
+
+        $destinations = collect();
+        $stats = ['destinations' => 0, 'packages' => 0, 'bookings' => 0];
+    }
+
+    return view('landing', compact('destinations', 'stats'));
+})->name('landing');
 
 /*
 |--------------------------------------------------------------------------

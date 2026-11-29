@@ -180,7 +180,8 @@ fun ExploreScreen(
                 TraveloSearchField(
                     value = uiState.searchQuery,
                     onValueChange = viewModel::updateSearchQuery,
-                    placeholder = "Search destinations or tour packages"
+                    placeholder = "Search destinations or tour packages",
+                    onSearch = viewModel::submitSearch
                 )
             }
 

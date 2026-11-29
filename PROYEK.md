@@ -1335,6 +1335,8 @@ Load more).
 | [`docs/laporan-bedah-log-2026-11-10.md`](docs/laporan-bedah-log-2026-11-10.md) | Hasil bedah log, queue, preflight, dan build. |
 | [`docs/laporan-kebijakan-refund-2026-11-10.md`](docs/laporan-kebijakan-refund-2026-11-10.md) | Kebijakan refund H-3 (100%/50%) dan batas 3 pembatalan per tahun. |
 | [`docs/laporan-gelombang-2-2026-11-10.md`](docs/laporan-gelombang-2-2026-11-10.md) | Invoice PDF, e-ticket offline, dan kredit refund. |
+| [`docs/alur-ujung-ke-ujung.md`](docs/alur-ujung-ke-ujung.md) | Peta alur traveller, admin, owner, dan petugas gerbang. |
+| [`docs/laporan-landing-dan-pencarian-2026-11-10.md`](docs/laporan-landing-dan-pencarian-2026-11-10.md) | Landing page publik, pencarian instan, dan tambahan destinasi. |
 
 ---
 

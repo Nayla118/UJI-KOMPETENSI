@@ -219,5 +219,41 @@
 </script>
 
 @stack('scripts')
+<script>
+    /*
+     * Live search for admin list pages.
+     *
+     * Every listed page keeps its filters in hidden inputs inside a GET form;
+     * submitting 450 ms after the last keystroke makes results appear without
+     * pressing the search button repeatedly. Without JavaScript the form still
+     * submits normally.
+     */
+    (function () {
+        var timer = null;
+
+        document.querySelectorAll('form').forEach(function (form) {
+            if ((form.getAttribute('method') || '').toLowerCase() !== 'get') return;
+
+            var input = form.querySelector('input[type="search"][name="search"]');
+            if (!input) return;
+
+            var lastValue = input.value;
+
+            input.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    if (input.value === lastValue) return;
+                    lastValue = input.value;
+
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                    } else {
+                        form.submit();
+                    }
+                }, 450);
+            });
+        });
+    })();
+</script>
 </body>
 </html>

@@ -247,8 +247,17 @@ class ExploreViewModel @Inject constructor(
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
-            loadFirstPage()
+            loadFirstPage(refreshing = _uiState.value.hasContent)
         }
+    }
+
+    /**
+     * Run the search immediately (keyboard "Search" key or the search icon).
+     * Cancels the debounce so results never wait for another tap.
+     */
+    fun submitSearch() {
+        searchJob?.cancel()
+        loadFirstPage(refreshing = _uiState.value.hasContent)
     }
 
     fun clearSearch() {
