@@ -96,6 +96,29 @@ class BookingChangeService
 
         $isReschedule = $type === BookingChangeRequest::TYPE_RESCHEDULE;
 
+        if (! $isReschedule) {
+            $limit = (int) config('travelo.refund.max_cancellations_per_year', 3);
+
+            if ($limit > 0) {
+                $used = BookingChangeRequest::query()
+                    ->where('user_id', $user->id)
+                    ->where('type', BookingChangeRequest::TYPE_CANCELLATION)
+                    ->whereYear('created_at', $today->year)
+                    ->whereIn('status', [
+                        BookingChangeRequest::STATUS_PENDING,
+                        BookingChangeRequest::STATUS_APPROVED,
+                    ])
+                    ->count();
+
+                if ($used >= $limit) {
+                    return $this->fail(
+                        'This account has reached its cancellation limit for '.$today->year.' ('.$limit.' per year).',
+                        'cancellation_limit'
+                    );
+                }
+            }
+        }
+
         $request = BookingChangeRequest::create([
             'booking_id' => $booking->id,
             'user_id' => $user->id,

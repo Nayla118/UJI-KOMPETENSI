@@ -78,6 +78,20 @@ class BookingChangeRequestTest extends TestCase
         ]);
     }
 
+    /**
+     * The zero tier is not part of the current policy (>=3 days full, <3 days
+     * half), but custom tier tables and manual overrides still support a zero
+     * refund, so those branches stay pinned with an explicit legacy table.
+     */
+    private function legacyTiers(): void
+    {
+        config(['travelo.refund.tiers' => [
+            ['min_days' => 7, 'percentage' => 100, 'label' => 'Full refund (7+ days)'],
+            ['min_days' => 3, 'percentage' => 50, 'label' => 'Partial refund (3-6 days)'],
+            ['min_days' => 0, 'percentage' => 0, 'label' => 'No refund (less than 3 days)'],
+        ]]);
+    }
+
     private function date(int $days): string
     {
         return now()->addDays($days)->toDateString();
@@ -257,7 +271,7 @@ class BookingChangeRequestTest extends TestCase
     {
         config(['travelo.refund.auto_refund' => false]);
         $this->booking->update([
-            'booking_date' => $this->date(4),
+            'booking_date' => $this->date(1),
             'total_price' => 2000000,
         ]);
 
@@ -274,6 +288,7 @@ class BookingChangeRequestTest extends TestCase
 
     public function test_admin_approval_snapshots_a_zero_refund_for_the_no_refund_tier(): void
     {
+        $this->legacyTiers();
         config(['travelo.refund.auto_refund' => true]);
         $this->booking->update(['booking_date' => $this->date(1)]);
 
@@ -417,6 +432,7 @@ class BookingChangeRequestTest extends TestCase
 
     public function test_admin_can_override_a_zero_percent_refund(): void
     {
+        $this->legacyTiers();
         config([
             'travelo.refund.auto_refund' => false,
             'travelo.refund.grace_hours' => 0,
@@ -450,6 +466,7 @@ class BookingChangeRequestTest extends TestCase
 
     public function test_override_cannot_exceed_the_amount_paid(): void
     {
+        $this->legacyTiers();
         config([
             'travelo.refund.auto_refund' => false,
             'travelo.refund.grace_hours' => 0,
@@ -472,6 +489,7 @@ class BookingChangeRequestTest extends TestCase
 
     public function test_marking_refunded_requires_a_positive_amount(): void
     {
+        $this->legacyTiers();
         config([
             'travelo.refund.auto_refund' => false,
             'travelo.refund.grace_hours' => 0,
@@ -528,7 +546,7 @@ class BookingChangeRequestTest extends TestCase
     public function test_admin_can_read_the_refund_snapshot_on_cancellation_views(): void
     {
         config(['travelo.refund.auto_refund' => false]);
-        $this->booking->update(['booking_date' => $this->date(4)]);
+        $this->booking->update(['booking_date' => $this->date(1)]);
 
         $this->submit(['type' => 'cancellation'])->assertStatus(201);
         $change = BookingChangeRequest::query()->firstOrFail();
@@ -550,7 +568,7 @@ class BookingChangeRequestTest extends TestCase
     public function test_manager_can_read_the_refund_snapshot_on_cancellation_views(): void
     {
         config(['travelo.refund.auto_refund' => false]);
-        $this->booking->update(['booking_date' => $this->date(4)]);
+        $this->booking->update(['booking_date' => $this->date(1)]);
 
         $manager = User::create([
             'firebase_uid' => 'manager-'.uniqid(),

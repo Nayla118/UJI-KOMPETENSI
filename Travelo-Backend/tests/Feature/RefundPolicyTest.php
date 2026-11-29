@@ -96,9 +96,33 @@ class RefundPolicyTest extends TestCase
         $this->assertSame('full', $result['tier']);
     }
 
-    public function test_six_days_before_trip_gets_partial_refund(): void
+    public function test_six_days_before_trip_gets_a_full_refund(): void
     {
         $booking = $this->booking(['booking_date' => now()->addDays(6)->toDateString()]);
+
+        $result = $this->service()->calculate($booking);
+
+        $this->assertTrue($result['eligible']);
+        $this->assertSame(100, $result['percentage']);
+        $this->assertSame(2000000.0, $result['refund_amount']);
+        $this->assertSame('full', $result['tier']);
+    }
+
+    public function test_three_days_before_trip_gets_a_full_refund(): void
+    {
+        $booking = $this->booking(['booking_date' => now()->addDays(3)->toDateString()]);
+
+        $result = $this->service()->calculate($booking);
+
+        $this->assertTrue($result['eligible']);
+        $this->assertSame(100, $result['percentage']);
+        $this->assertSame(2000000.0, $result['refund_amount']);
+        $this->assertSame('full', $result['tier']);
+    }
+
+    public function test_two_days_before_trip_gets_a_half_refund(): void
+    {
+        $booking = $this->booking(['booking_date' => now()->addDays(2)->toDateString()]);
 
         $result = $this->service()->calculate($booking);
 
@@ -108,39 +132,16 @@ class RefundPolicyTest extends TestCase
         $this->assertSame('partial', $result['tier']);
     }
 
-    public function test_three_days_before_trip_gets_partial_refund(): void
-    {
-        $booking = $this->booking(['booking_date' => now()->addDays(3)->toDateString()]);
-
-        $result = $this->service()->calculate($booking);
-
-        $this->assertTrue($result['eligible']);
-        $this->assertSame(50, $result['percentage']);
-        $this->assertSame(1000000.0, $result['refund_amount']);
-    }
-
-    public function test_two_days_before_trip_gets_no_refund(): void
-    {
-        $booking = $this->booking(['booking_date' => now()->addDays(2)->toDateString()]);
-
-        $result = $this->service()->calculate($booking);
-
-        $this->assertTrue($result['eligible']);
-        $this->assertSame(0, $result['percentage']);
-        $this->assertSame(0.0, $result['refund_amount']);
-        $this->assertSame('none', $result['tier']);
-    }
-
-    public function test_today_gets_no_refund(): void
+    public function test_a_same_day_cancellation_still_gets_half_back(): void
     {
         $booking = $this->booking(['booking_date' => now()->toDateString()]);
 
         $result = $this->service()->calculate($booking);
 
         $this->assertTrue($result['eligible']);
-        $this->assertSame(0, $result['percentage']);
-        $this->assertSame(0.0, $result['refund_amount']);
-        $this->assertSame('none', $result['tier']);
+        $this->assertSame(50, $result['percentage']);
+        $this->assertSame(1000000.0, $result['refund_amount']);
+        $this->assertSame('partial', $result['tier']);
     }
 
     // ---------- Not eligible cases ----------
@@ -199,7 +200,7 @@ class RefundPolicyTest extends TestCase
         );
 
         $this->assertSame(0, $result['days_before']);
-        $this->assertSame('none', $result['tier']);
+        $this->assertSame('partial', $result['tier']);
     }
 
     // ---------- Promo discount ----------
@@ -250,8 +251,8 @@ class RefundPolicyTest extends TestCase
         $result = $this->service()->calculate($booking, now(), now());
 
         $this->assertFalse($result['grace_applied']);
-        $this->assertSame(0, $result['percentage']);
-        $this->assertSame('none', $result['tier']);
+        $this->assertSame(50, $result['percentage']);
+        $this->assertSame('partial', $result['tier']);
     }
 
     public function test_grace_window_uses_the_request_time_not_the_approval_time(): void
@@ -279,7 +280,7 @@ class RefundPolicyTest extends TestCase
         $result = $this->service()->calculate($booking, now(), now());
 
         $this->assertFalse($result['grace_applied']);
-        $this->assertSame(0, $result['percentage']);
+        $this->assertSame(50, $result['percentage']);
         $this->assertSame(0, $result['grace_hours']);
     }
 
@@ -295,9 +296,9 @@ class RefundPolicyTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.booking_id', $booking->id)
-            ->assertJsonPath('data.percentage', 50)
-            ->assertJsonPath('data.refund_amount', 1000000)
-            ->assertJsonPath('data.tier', 'partial')
+            ->assertJsonPath('data.percentage', 100)
+            ->assertJsonPath('data.refund_amount', 2000000)
+            ->assertJsonPath('data.tier', 'full')
             ->assertJsonPath('data.eligible', true);
     }
 

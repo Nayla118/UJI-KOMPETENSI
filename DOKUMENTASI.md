@@ -1088,9 +1088,9 @@ Saat admin menyetujui, `booking_status` menjadi `cancelled` dan `refund_status`
 diisi berdasarkan kebijakan refund bertingkat (`config/travelo.php`,
 bagian `refund`):
 
-- `>= 7 hari sebelum kunjungan`: 100% nominal yang dibayar (termasuk diskon promo)
-- `3-6 hari sebelum kunjungan`: 50%
-- `< 3 hari sebelum kunjungan`: 0% → `refund_status = not_applicable`
+- `>= 3 hari sebelum kunjungan`: 100% nominal yang dibayar (termasuk diskon promo)
+- `< 3 hari sebelum kunjungan`: 50%
+- Pembatalan dibatasi **3 per akun per tahun kalender**; permintaan ditolak tidak dihitung, perubahan tanggal tidak dibatasi.
 
 Snapshot persentase + nominal disimpan pada kolom `refund_percentage` dan
 `refund_amount` waktu approval, sehingga perubahan kebijakan nantinya tidak
@@ -1298,7 +1298,7 @@ php artisan schedule:run
 
 Backend (`php artisan test`):
 
-- **481 passed**, 2.535 assertions.
+- **486 passed**, 2.553 assertions.
 - `AvailabilityTest`: 13 tes (kapasitas default/override, tanggal tutup,
   pelepasan kursi, endpoint publik, penolakan booking penuh/tutup, akses admin).
 - `BookingChangeRequestTest`: 14 tes (pengajuan pembatalan, tipe tidak
@@ -1413,7 +1413,7 @@ tidak ada N+1 saat menampilkan grid katalog.
 
 ### 13.4 Verifikasi
 
-- Backend: **481 passed**, 2.535 assertions; `WishlistTest` 12 tes / 72 assertions.
+- Backend: **486 passed**, 2.553 assertions; `WishlistTest` 12 tes / 72 assertions.
 - Android: **176 tes, 0 gagal**; `WishlistRulesTest` 13 tes untuk optimistic
   toggle, konfirmasi, rollback, override ganda, mapper key, dan merge halaman.
 - `lintDebug`: 0 error, 31 warning; `assembleDebug`: APK berhasil dibuat.

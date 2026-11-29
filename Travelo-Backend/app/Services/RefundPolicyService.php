@@ -14,9 +14,11 @@ use Carbon\CarbonImmutable;
  * ticket timezone (`TRAVELO_TICKET_TIMEZONE`, default Asia/Jakarta).
  *
  * Tiers (config/travelo.php -> refund.tiers):
- *   >= 7 days before trip  -> 100%
- *   3-6 days before trip   -> 50%
- *   <  3 days before trip  -> 0%
+ *   >= 3 days before trip  -> 100%
+ *   <  3 days before trip  -> 50%
+ *
+ * A traveller may cancel at most `refund.max_cancellations_per_year` times per
+ * calendar year (enforced when the request is submitted).
  *
  * Grace window (config/travelo.php -> refund.grace_hours):
  *   A cancellation requested within the configured number of hours after the

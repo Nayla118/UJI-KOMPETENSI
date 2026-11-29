@@ -522,9 +522,8 @@ TRAVELO_AUTO_REFUND=false
 
 | Batas (hari sebelum kunjungan) | Persentase refund |
 |---|---|
-| ≥ 7 hari | 100% |
-| 3–6 hari | 50% |
-| < 3 hari | 0% |
+| ≥ 3 hari | 100% |
+| < 3 hari | 50% |
 
 - Dihitung dari `total_price` (jumlah yang benar-benar dibayar, termasuk diskon promo).
 - Timezone mengikuti `TRAVELO_TICKET_TIMEZONE`.
@@ -1333,6 +1332,7 @@ Load more).
 | [`docs/laporan-waitlist-2026-11-10.md`](docs/laporan-waitlist-2026-11-10.md) | Laporan waitlist tanggal penuh. |
 | [`docs/laporan-kalender-2026-11-10.md`](docs/laporan-kalender-2026-11-10.md) | Laporan file kalender `.ics`. |
 | [`docs/laporan-bedah-log-2026-11-10.md`](docs/laporan-bedah-log-2026-11-10.md) | Hasil bedah log, queue, preflight, dan build. |
+| [`docs/laporan-kebijakan-refund-2026-11-10.md`](docs/laporan-kebijakan-refund-2026-11-10.md) | Kebijakan refund H-3 (100%/50%) dan batas 3 pembatalan per tahun. |
 
 ---
 

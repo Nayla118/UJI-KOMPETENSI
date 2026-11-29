@@ -52,29 +52,32 @@ return [
     ],
 
     'refund' => [
-        // Cancellation refund tiers, based on days before the visit date
+        // Cancellation refund policy, based on days before the visit date
         // (computed in TRAVELO_TICKET_TIMEZONE).
         //
-        //  >= 7 days -> 100%
-        //   3-6 days -> 50%
-        //    < 3 days -> 0%
+        //  >= 3 days -> 100%
+        //   < 3 days ->  50%
+        //
+        // Full money back needs at least three days' notice; later
+        // cancellations still get half, so a traveller is never left with
+        // nothing once the booking is paid.
         'tiers' => [
             [
-                'min_days' => 7,
-                'percentage' => 100,
-                'label' => 'Full refund (7+ days before trip)',
-            ],
-            [
                 'min_days' => 3,
-                'percentage' => 50,
-                'label' => 'Partial refund (3-6 days before trip)',
+                'percentage' => 100,
+                'label' => 'Full refund (3+ days before trip)',
             ],
             [
                 'min_days' => 0,
-                'percentage' => 0,
-                'label' => 'No refund (less than 3 days before trip)',
+                'percentage' => 50,
+                'label' => 'Partial refund (less than 3 days before trip)',
             ],
         ],
+
+        // Hard cap on cancellations per traveller per calendar year. Counts
+        // submitted (pending) and approved cancellations; rejected requests do
+        // not consume the quota. Set to 0 to disable the cap.
+        'max_cancellations_per_year' => (int) env('TRAVELO_MAX_CANCELLATIONS_PER_YEAR', 3),
 
         // Grace window: a cancellation requested within this many hours of the
         // payment being confirmed is refunded in full, regardless of the day
