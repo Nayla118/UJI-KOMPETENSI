@@ -684,6 +684,22 @@ Invoice menampilkan rincian per kategori (mis. `1 x Rp 500.000`), dan aplikasi
 Android punya tiga stepper (Dewasa/Anak/Bayi) dengan pratinjau total yang
 mengikuti aturan yang sama.
 
+### Waitlist tanggal penuh
+
+`POST /api/waitlist` menyimpan keinginan traveller untuk diberi tahu bila
+tanggal yang penuh kembali punya kursi. Aturannya:
+
+- hanya untuk tanggal yang **tidak tersedia** (tersedia → 422 `available`;
+  tanggal ditutup → 422 `closed`);
+- satu entri per user/paket/tanggal; bergabung lagi memperbarui jumlah orang;
+- waitlist **tidak memesan kursi** dan tidak mengubah kuota;
+- `travelo:notify-waitlist` (tiap 15 menit) memeriksa sisa kursi nyata lalu
+  menandai `notified` dan mengirim push; `--dry-run` untuk melihat calon
+  penerima tanpa mengubah data;
+- booking yang berhasil pada tanggal tersebut otomatis menandai entri
+  `converted` sehingga tidak ada notifikasi berulang;
+- `DELETE /api/waitlist/{id}` membatalkan keikutsertaan.
+
 ### Info hari-H di tiket
 
 Kolom `tour_packages.visit_time`, `operator_name`, `operator_phone`, dan
@@ -1909,6 +1925,7 @@ Scheduler dianggap sehat bila `schedule:list` menampilkan:
 |---|---|
 | `* * * * *` | `travelo:expire-unpaid-bookings` |
 | `*/30 * * * *` | `travelo:reconcile-refunds` |
+| `*/15 * * * *` | `travelo:notify-waitlist` |
 | `0 2 * * *` | `travelo:purge-identity-documents` |
 | `0 9 * * *` | `travelo:send-trip-reminders` |
 

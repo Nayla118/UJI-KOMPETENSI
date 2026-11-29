@@ -10,6 +10,7 @@ use App\Models\Booking;
 use App\Models\BookingChangeRequest;
 use App\Models\BookingVisitor;
 use App\Models\TourPackage;
+use App\Models\WaitlistEntry;
 use App\Services\AvailabilityService;
 use App\Services\MidtransService;
 use App\Services\PromoService;
@@ -462,6 +463,15 @@ class BookingController extends Controller
                 if ($promo !== null) {
                     $this->promos->redeem($promo, $request->user(), $booking, $discount);
                 }
+
+                // A successful booking resolves any waitlist entry for the
+                // same package/date, so the sweep stops notifying the user.
+                WaitlistEntry::query()
+                    ->where('user_id', $request->user()->id)
+                    ->where('tour_package_id', $package->id)
+                    ->whereDate('date', (string) $request->booking_date)
+                    ->whereIn('status', [WaitlistEntry::STATUS_WAITING, WaitlistEntry::STATUS_NOTIFIED])
+                    ->update(['status' => WaitlistEntry::STATUS_CONVERTED]);
 
                 $bookerVisitor = null;
 

@@ -143,6 +143,11 @@ class User extends Authenticatable
         return $this->hasMany(Wishlist::class);
     }
 
+    public function waitlistEntries(): HasMany
+    {
+        return $this->hasMany(WaitlistEntry::class);
+    }
+
     /**
      * The booker's reusable identity. One row per account; created the first
      * time the traveller supplies visitor identity data.

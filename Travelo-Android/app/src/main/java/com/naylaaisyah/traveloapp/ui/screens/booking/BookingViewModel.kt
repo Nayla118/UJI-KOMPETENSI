@@ -54,6 +54,9 @@ data class BookingUiState(
     // the local price preview. The server recomputes the final total.
     val childPrice: Int? = null,
     val infantPrice: Int? = null,
+    val waitlistLoading: Boolean = false,
+    val waitlistMessage: String? = null,
+    val waitlistError: String? = null,
     val error: String? = null
 )
 
@@ -110,6 +113,38 @@ class BookingViewModel @Inject constructor(
                 is Resource.Error<*> -> {
                     // Preview only; keep the single adult price fallback.
                     priceTiersLoaded = false
+                }
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    /**
+     * Join the waitlist for a full date. The backend rejects dates that still
+     * have room, so a stale screen cannot queue travellers unnecessarily.
+     */
+    fun joinWaitlist(tourPackageId: Int, date: String, peopleCount: Int) {
+        if (tourPackageId <= 0 || date.isBlank()) return
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                waitlistLoading = true,
+                waitlistMessage = null,
+                waitlistError = null
+            )
+
+            when (val result = repository.joinWaitlist(tourPackageId, date, peopleCount)) {
+                is Resource.Success<*> -> {
+                    _uiState.value = _uiState.value.copy(
+                        waitlistLoading = false,
+                        waitlistMessage = "You're on the waitlist. We'll notify you when seats open."
+                    )
+                }
+                is Resource.Error<*> -> {
+                    _uiState.value = _uiState.value.copy(
+                        waitlistLoading = false,
+                        waitlistError = result.message.ifBlank { "Could not join the waitlist." }
+                    )
                 }
                 is Resource.Loading -> Unit
             }

@@ -923,6 +923,7 @@ Agregat memakai `GROUP BY` di database (bukan N+1) dan indeks pelaporan. Payload
 | `login_otps` | Kode OTP email (hash, kedaluwarsa, percobaan). |
 | `activity_logs` | Audit trail aksi penting. |
 | `wishlists` | Favorit destinasi/paket per user. |
+| `waitlist_entries` | Permintaan notifikasi saat tanggal penuh kembali tersedia (tidak memesan kursi). |
 | `promo_codes` | Kode promo dan aturannya. |
 | `promo_redemptions` | Riwayat pemakaian promo. |
 | `destination_user` | Pivot penugasan owner ke destinasi. |
@@ -1329,6 +1330,7 @@ Load more).
 | [`docs/laporan-release-readiness-2026-11-10.md`](docs/laporan-release-readiness-2026-11-10.md) | Laporan preflight rilis + R8 release build. |
 | [`docs/laporan-info-hari-h-2026-11-10.md`](docs/laporan-info-hari-h-2026-11-10.md) | Laporan info hari-H (jam kunjungan, titik kumpul, kontak operator) di tiket dan email. |
 | [`docs/laporan-harga-rombongan-2026-11-10.md`](docs/laporan-harga-rombongan-2026-11-10.md) | Laporan harga dewasa/anak/bayi. |
+| [`docs/laporan-waitlist-2026-11-10.md`](docs/laporan-waitlist-2026-11-10.md) | Laporan waitlist tanggal penuh. |
 
 ---
 

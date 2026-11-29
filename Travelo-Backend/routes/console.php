@@ -27,3 +27,10 @@ Schedule::command('travelo:expire-unpaid-bookings')
 Schedule::command('travelo:reconcile-refunds')
     ->everyThirtyMinutes()
     ->withoutOverlapping();
+
+// Notify waitlisted travellers when a full date frees enough seats. Runs on a
+// schedule because seats are released from several paths (cancellation,
+// expiry, reschedule approval, capacity changes).
+Schedule::command('travelo:notify-waitlist')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();

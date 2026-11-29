@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\PromoController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\TourPackageController;
 use App\Http\Controllers\Api\VisitorController;
+use App\Http\Controllers\Api\WaitlistController;
 use App\Http\Controllers\Api\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -106,6 +107,15 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         ->middleware('throttle:10,1');
     Route::get('/bookings/{id}/refund-preview', [BookingController::class, 'refundPreview'])
         ->middleware('throttle:60,1');
+
+    // Waitlist for full dates. Joining never reserves a seat; a scheduled sweep
+    // notifies travellers once enough seats are free.
+    Route::get('/waitlist', [WaitlistController::class, 'index'])
+        ->middleware('throttle:60,1');
+    Route::post('/waitlist', [WaitlistController::class, 'store'])
+        ->middleware('throttle:10,1');
+    Route::delete('/waitlist/{id}', [WaitlistController::class, 'destroy'])
+        ->middleware('throttle:10,1');
 
     // Favourites. The toggle is intentionally lightly rate-limited.
     Route::get('/wishlist', [WishlistController::class, 'index'])

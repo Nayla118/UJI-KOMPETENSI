@@ -151,6 +151,12 @@ interface ApiService {
         @Query("per_page") perPage: Int = 20
     ): ApiResponse<List<WishlistEntry>>
 
+    @POST("api/waitlist")
+    suspend fun joinWaitlist(
+        @Header("Authorization") token: String,
+        @Body request: WaitlistRequest
+    ): ApiResponse<WaitlistJoinData>
+
     @POST("api/wishlist/toggle")
     suspend fun toggleWishlist(
         @Header("Authorization") token: String,

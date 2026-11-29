@@ -2,6 +2,7 @@ package com.naylaaisyah.traveloapp.data.repository
 
 import android.util.Log
 import com.naylaaisyah.traveloapp.data.api.ApiService
+import com.naylaaisyah.traveloapp.data.models.WaitlistRequest
 import com.naylaaisyah.traveloapp.data.models.*
 import com.naylaaisyah.traveloapp.data.promo.PromoErrorMessages
 import com.naylaaisyah.traveloapp.util.Resource
@@ -485,6 +486,31 @@ class TraveloRepository @Inject constructor(
             Resource.Error(e, message)
         } catch (e: Exception) {
             Resource.Error(e, readableError(e, "Couldn't apply this promo code."))
+        }
+    }
+
+    suspend fun joinWaitlist(
+        tourPackageId: Int,
+        date: String,
+        peopleCount: Int
+    ): Resource<Unit> {
+        val token = sessionManager.authToken ?: return Resource.Error(Exception("No token"))
+        return try {
+            val response = apiService.joinWaitlist(
+                "Bearer $token",
+                WaitlistRequest(
+                    tourPackageId = tourPackageId,
+                    date = date,
+                    peopleCount = peopleCount
+                )
+            )
+            if (response.success) {
+                Resource.Success(Unit)
+            } else {
+                Resource.Error(Exception(response.message.ifBlank { "Could not join the waitlist." }))
+            }
+        } catch (e: Exception) {
+            Resource.Error(e)
         }
     }
 

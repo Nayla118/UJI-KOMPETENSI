@@ -915,6 +915,20 @@ data class PaymentRequest(
 )
 
 // API Response Wrapper
+data class WaitlistRequest(
+    @SerializedName("tour_package_id")
+    val tourPackageId: Int,
+    val date: String,
+    @SerializedName("people_count")
+    val peopleCount: Int
+)
+
+data class WaitlistJoinData(
+    val id: Int = 0,
+    val status: String? = null,
+    val date: String? = null
+)
+
 data class ApiResponse<T>(
     val success: Boolean,
     val message: String = "",

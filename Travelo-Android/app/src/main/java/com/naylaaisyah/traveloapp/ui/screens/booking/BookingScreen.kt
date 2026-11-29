@@ -432,6 +432,38 @@ fun BookingScreen(
                         )
                     }
                 }
+
+                // A full date can still be waitlisted; a closed date cannot.
+                if (!selectedDateBookable && selectedDay?.isClosed == false) {
+                    Spacer(Modifier.height(TraveloSpacing.xs))
+                    val joined = uiState.waitlistMessage != null
+                    TraveloButton(
+                        text = if (joined) "On the waitlist" else "Join the waitlist",
+                        onClick = {
+                            viewModel.joinWaitlist(tourPackageId, selectedDate, peopleCount)
+                        },
+                        variant = TraveloButtonVariant.Secondary,
+                        size = TraveloButtonSize.Medium,
+                        enabled = !joined,
+                        loading = uiState.waitlistLoading
+                    )
+                    uiState.waitlistMessage?.let { message ->
+                        Spacer(Modifier.height(TraveloSpacing.xxs))
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SageDeep
+                        )
+                    }
+                    uiState.waitlistError?.let { message ->
+                        Spacer(Modifier.height(TraveloSpacing.xxs))
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DangerDeep
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(TraveloSpacing.lg))
