@@ -1243,7 +1243,7 @@ php artisan schedule:run
 
 Backend (`php artisan test`):
 
-- **441 passed**, 2.404 assertions.
+- **452 passed**, 2.429 assertions.
 - `AvailabilityTest`: 13 tes (kapasitas default/override, tanggal tutup,
   pelepasan kursi, endpoint publik, penolakan booking penuh/tutup, akses admin).
 - `BookingChangeRequestTest`: 14 tes (pengajuan pembatalan, tipe tidak
@@ -1358,7 +1358,7 @@ tidak ada N+1 saat menampilkan grid katalog.
 
 ### 13.4 Verifikasi
 
-- Backend: **441 passed**, 2.404 assertions; `WishlistTest` 12 tes / 72 assertions.
+- Backend: **452 passed**, 2.429 assertions; `WishlistTest` 12 tes / 72 assertions.
 - Android: **176 tes, 0 gagal**; `WishlistRulesTest` 13 tes untuk optimistic
   toggle, konfirmasi, rollback, override ganda, mapper key, dan merge halaman.
 - `lintDebug`: 0 error, 31 warning; `assembleDebug`: APK berhasil dibuat.
@@ -1882,6 +1882,45 @@ Scheduler dianggap sehat bila `schedule:list` menampilkan:
 | `*/30 * * * *` | `travelo:reconcile-refunds` |
 | `0 2 * * *` | `travelo:purge-identity-documents` |
 | `0 9 * * *` | `travelo:send-trip-reminders` |
+
+### 18.6 Preflight rilis (semua pemeriksaan dalam satu perintah)
+
+```bash
+php artisan travelo:release-check            # tabel ok/warn/fail
+php artisan travelo:release-check --strict   # exit 1 bila ada FAIL (gate deploy)
+php artisan travelo:release-check --json     # untuk monitoring/CI
+php artisan travelo:release-check --require-push  # Firebase wajib siap
+```
+
+Yang diperiksa: `APP_ENV`, `APP_DEBUG` (harus `false`), `APP_URL` (harus
+`https://`, URL tunnel hanya *warn*), `APP_KEY`, identitas legal
+(`TRAVELO_LEGAL_ENTITY`/email), driver mail (bukan `log`/`array`), driver queue
+(bukan `sync`), service account Firebase (`private_key` valid), server key
+Midtrans, jendela pembayaran 5–1440 menit, registrasi scheduler, dan symlink
+`public/storage`.
+
+Contoh keluaran di mesin pengembangan saat pass ini:
+
+```text
+APP_ENV        WARN  local (set APP_ENV=production before going live)
+APP_DEBUG      OK    false
+APP_URL        WARN  https://xxxx.ngrok-free.dev looks temporary (ngrok)
+APP_KEY        OK    set
+Legal identity WARN  TRAVELO_LEGAL_ENTITY is empty
+Mail           OK    driver=brevo · from=...
+Queue          OK    database — keep a worker running
+Firebase push  WARN  private_key is empty or invalid — push is skipped
+Midtrans       OK    sandbox · server key set
+Payment window OK    60 minutes
+Scheduler      OK    run cron: * * * * * php artisan schedule:run
+Public storage OK    linked
+ok: 8 · warn: 4 · fail: 0
+```
+
+Empat *warn* di atas persis sisa pekerjaan yang butuh akses/keputusan pemilik:
+naikkan `APP_ENV` ke production, pakai domain HTTPS tetap, isi identitas badan
+usaha, dan pasang private key Firebase. `--strict` sengaja tidak gagal pada
+warn, jadi mesin pengembangan tetap lolos.
 
 ---
 

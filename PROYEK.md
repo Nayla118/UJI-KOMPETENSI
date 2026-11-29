@@ -1266,6 +1266,21 @@ Command lain:
 
 ## 19. Batasan dan Rencana Pengembangan
 
+### 19.0 Preflight rilis
+
+Sebelum deploy, jalankan:
+
+```bash
+php artisan travelo:release-check --strict
+php artisan travelo:queue-status --strict
+php artisan schedule:list
+```
+
+`release-check` memeriksa 12 hal (APP_ENV/DEBUG/URL/KEY, identitas legal, mail,
+queue, Firebase, Midtrans, jendela pembayaran, scheduler, storage link) dan
+mengembalikan exit code 1 bila ada FAIL. Warn tidak menggagalkan, tetapi harus
+ditinjau sebelum go-live.
+
 ### 19.1 Batasan saat ini
 
 - **Push notification nyata** belum terverifikasi karena service account Firebase di lingkungan pengembangan masih placeholder (`private_key` kosong). Pengiriman dilewati dengan aman.
@@ -1273,7 +1288,7 @@ Command lain:
 - **Verifikasi perangkat/emulator** untuk alur pembayaran, scan tiket, dan tap notifikasi belum dilakukan pada pass terakhir karena `adb`/emulator tidak tersedia.
 - **Nilai refund laporan** memakai snapshot `booking_change_requests.refund_amount` (mendukung tier 100%/50%/0%). Baris `refunded` lama yang belum memiliki snapshot di-backfill dari `bookings.total_price` dengan asumsi refund penuh 100%.
 - **Export PDF laporan** berupa HTML siap cetak (Print → Save as PDF), belum file PDF biner.
-- **Release build Android** masih memakai URL ngrok bawaan dan `isMinifyEnabled = false`; konfigurasi produksi perlu disesuaikan.
+- **Release build Android** sudah memakai R8 + `shrinkResources` (terverifikasi `assembleRelease`, APK unsigned 13 MB); URL release wajib `https://` via `travelo.releaseBaseUrl`. Yang belum: menjalankan APK minified di perangkat nyata dan signing produksi (`keystore.properties`).
 - **Queue worker produksi** untuk auto-refund belum dikonfigurasi.
 
 > **Sudah ditutup:** rekonsiliasi refund otomatis (`travelo:reconcile-refunds`,
@@ -1285,7 +1300,7 @@ Load more).
 1. Isi service account Firebase asli dan uji push cold/warm start di perangkat.
 2. Aktifkan queue worker jika ingin auto-refund produksi.
 3. Uji auto-refund dan retry refund dengan Midtrans sandbox.
-4. Siapkan konfigurasi release Android (HTTPS, minify, signing).
+4. Siapkan signing produksi (`keystore.properties`) dan uji APK release (R8 aktif) di perangkat nyata.
 5. Uji rekonsiliasi refund pada transaksi Midtrans sandbox (logika sudah teruji dengan mock).
 6. Commit perubahan yang masih berada di working tree setelah review final.
 
@@ -1311,6 +1326,7 @@ Load more).
 | [`docs/laporan-operasional-admin-2026-11-10.md`](docs/laporan-operasional-admin-2026-11-10.md) | Laporan antrean review dokumen dan log scan admin. |
 | [`docs/laporan-legal-2026-11-10.md`](docs/laporan-legal-2026-11-10.md) | Laporan halaman legal publik (syarat & privasi). |
 | [`docs/laporan-penyelesaian-gap-2026-11-10.md`](docs/laporan-penyelesaian-gap-2026-11-10.md) | Laporan rekonsiliasi refund, pagination favorit, dan verifikasi UI staff. |
+| [`docs/laporan-release-readiness-2026-11-10.md`](docs/laporan-release-readiness-2026-11-10.md) | Laporan preflight rilis + R8 release build. |
 
 ---
 

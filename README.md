@@ -256,6 +256,12 @@ Cek apakah antrean berjalan sehat (backlog/umur job/gagal):
 php artisan travelo:queue-status --strict
 ```
 
+Preflight rilis (env, HTTPS, legal, mail, queue, Firebase, Midtrans, scheduler):
+
+```bash
+php artisan travelo:release-check --strict
+```
+
 `--strict` memberi exit code `1` bila ada backlog melewati batas atau job gagal, jadi bisa dipakai sebagai healthcheck. Contoh supervisor + cron produksi ada di [`DOKUMENTASI.md`](DOKUMENTASI.md) bagian 18.
 
 ### Akses dari perangkat fisik / Midtrans
@@ -698,7 +704,7 @@ cd Travelo-Backend
 - **Nilai refund laporan** memakai `booking_change_requests.refund_amount` pada tanggal `refunded_at`, sehingga refund parsial dan override admin terhitung benar; refund tidak pernah dimundurkan ke tanggal penjualan.
 - **Export PDF laporan** berupa HTML siap cetak (Print → Save as PDF), sama seperti export lain di project; belum ada file PDF biner karena tidak menambah dependency dompdf.
 - **Verifikasi perangkat/emulator** untuk alur pembayaran dan scan tiket belum dilakukan pada pass terakhir karena `adb`/emulator tidak tersedia di lingkungan build.
-- **Release build Android** tidak lagi jatuh ke URL ngrok bawaan: build release gagal jika `travelo.releaseBaseUrl` belum diisi. Signing release membaca `keystore.properties` (contoh di `Travelo-Android/keystore.properties.example`), dan `isMinifyEnabled` masih `false` sampai alur R8 diuji di perangkat nyata.
+- **Release build Android** tidak lagi jatuh ke URL ngrok bawaan: build release gagal jika `travelo.releaseBaseUrl` belum diisi, dan URL wajib `https://`. **R8 + `shrinkResources` sudah diaktifkan** dan diverifikasi dengan `assembleRelease` (APK unsigned 13 MB dihasilkan, `lintVital` lulus); `proguard-rules.pro` diperbaiki agar R8 menerima aturan Retrofit. Signing memakai `keystore.properties`; menjalankan APK minified di perangkat nyata belum dilakukan.
 - **Perubahan tanggal (reschedule)** didukung lewat jalur approval yang sama dengan pembatalan, dengan jendela `TRAVELO_RESCHEDULE_MIN_DAYS` (default 2 hari) dan `TRAVELO_RESCHEDULE_MAX_DAYS` (default 365 hari).
 - **Daftar Favorit Saya** sekarang dimuat bertahap (20 per halaman per tab + tombol Load more); belum memakai infinite scroll otomatis.
 - **Rekonsiliasi refund** (`travelo:reconcile-refunds`, tiap 30 menit) sudah ada dan teruji dengan mock; uji dengan transaksi Midtrans sandbox yang benar-benar dibayar belum dilakukan.
