@@ -15,19 +15,31 @@ class LoginController extends Controller
     {
         // Small, non-sensitive context for the marketing side of the login
         // screen. A fresh install without migrations must still render.
+        $featuredImage = null;
+
         try {
             $stats = [
                 'destinations' => Destination::count(),
                 'packages' => TourPackage::count(),
                 'bookings' => Booking::count(),
             ];
+
+            // One strong photo makes the sign-in screen feel like the product
+            // instead of a bare form. Falls back to a gradient when empty.
+            $featured = Destination::query()
+                ->whereNotNull('image')
+                ->orderByDesc('is_popular')
+                ->orderByDesc('rating')
+                ->first();
+
+            $featuredImage = $featured?->image_url;
         } catch (\Throwable $e) {
             report($e);
 
             $stats = ['destinations' => 0, 'packages' => 0, 'bookings' => 0];
         }
 
-        return view('admin.login', compact('stats'));
+        return view('admin.login', compact('stats', 'featuredImage'));
     }
 
     public function login(Request $request)

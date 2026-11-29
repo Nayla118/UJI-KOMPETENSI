@@ -35,11 +35,13 @@ class AdminLoginPageTest extends TestCase
 
         $response->assertOk();
         // Brand panel copy and real counts.
-        $response->assertSee('Kelola perjalanan', false);
-        $response->assertSee('Kapasitas per tanggal', false);
-        $response->assertSee('Refund yang adil', false);
+        $response->assertSee('Semua trip, satu panel.', false);
+        $response->assertSee('Panel operasional', false);
+        $response->assertSee('destinasi', false);
+        $response->assertSee('booking', false);
         // The form itself is unchanged for existing tests and staff.
-        $response->assertSee('Sign in', false);
+        $response->assertSee('Masuk', false);
+        $response->assertSee('Selamat datang kembali.', false);
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
         $response->assertSee('Ingat saya', false);
@@ -53,6 +55,6 @@ class AdminLoginPageTest extends TestCase
     {
         $this->get('/admin/login')
             ->assertOk()
-            ->assertSee('Sign in', false);
+            ->assertSee('Masuk', false);
     }
 }

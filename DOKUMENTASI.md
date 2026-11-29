@@ -673,39 +673,13 @@ database belum dimigrasi, halaman tetap tampil dengan daftar kosong.
 
 ### Halaman login admin
 
-`/admin/login` memakai tata letak dua kolom: panel kiri bergradasi berisi
-identitas Travelo, penjelasan singkat ("Kelola perjalanan, dari kursi pertama
-sampai scan terakhir"), tiga keunggulan operasional, dan statistik nyata
-(destinasi, paket, booking). Panel kanan berisi form login yang sama
-(`email`, `password`, `remember`), pesan error, tautan Syarat/Privasi, dan
-tautan kembali ke beranda. Di layar kecil panel penjelasan tampil lebih ringkas
-di atas form. Tanpa data (fresh install) statistik jatuh ke 0 dan halaman tetap
-tampil.
-
-Pencarian katalog Android berjalan otomatis saat mengetik (debounce 350 ms) dan
-tombol **Search** pada keyboard langsung mengeksekusi pencarian yang sama, tanpa
-perlu menekan tombol berulang.
-
-### Harga dewasa, anak, dan bayi
-
-
-`tour_packages.price` adalah tarif dewasa. Dua kolom opsional menambah tarif
-lain: `child_price` (kosong = ikut harga dewasa) dan `infant_price` (kosong =
-gratis). Booking menyimpan pembagian `adult_count` / `child_count` /
-`infant_count`, dengan aturan:
-
-- minimal 1 dewasa dan `adult + child + infant = people_count`;
-- `people_count` tetap total yang memakan kuota tanggal dan yang dicocokkan
-  dengan jumlah baris pengunjung;
-- subtotal = dewasa×`price` + anak×`child_price` + bayi×`infant_price`,
-  dihitung di dalam transaksi dan tidak pernah dari angka klien;
-- promo memakai subtotal yang sama (persentase/fixed dihitung setelahnya);
-- booking lama dimigrasi dengan `adult_count = people_count` sehingga harganya
-  tidak berubah.
-
-Invoice menampilkan rincian per kategori (mis. `1 x Rp 500.000`), dan aplikasi
-Android punya tiga stepper (Dewasa/Anak/Bayi) dengan pratinjau total yang
-mengikuti aturan yang sama.
+`/admin/login` memakai satu foto destinasi unggulan (dari database) sebagai
+latar panel kiri, dengan overlay gelap, judul singkat "Semua trip, satu panel.",
+satu kalimat penjelas, dan statistik nyata (destinasi · paket · booking). Panel
+kanan berisi form minimalis: email, password dengan tombol Lihat/Sembunyikan,
+"Ingat saya", tombol pil "Masuk", mikrokopi legal, dan tautan kembali ke
+beranda. Di layar < 900px panel bergambar menjadi banner ringkas. Tanpa data,
+latar memakai gradasi dan angka 0 sehingga halaman tetap tampil.
 
 ### Invoice PDF
 

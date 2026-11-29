@@ -1,60 +1,70 @@
-# Laporan — Halaman Login Admin Bergaya Website
+# Laporan — Halaman Login Admin (versi minimalis)
 
 Tanggal: 2026-11-10
-Ruang lingkup: Web admin (Blade)
-Status: Selesai. 2 test baru lulus, halaman terverifikasi live.
+Ruang lingkup: Web admin (Blade + controller)
+Status: Selesai. 2 test khusus login lulus, seluruh suite 502 tes.
 
 ---
 
-## 1. Sebelumnya
+## 1. Keputusan desain
 
-`/admin/login` hanya kartu form sempit di tengah halaman: logo, judul "Sign in",
-dua input, dan tautan legal. Tidak ada penjelasan produk, sehingga pengunjung
-pertama tidak tahu sedang masuk ke aplikasi apa.
+Versi pertama terlalu banyak teks (tiga paragraf + daftar). Untuk gaya
+**minimalis modern**, halaman login sekarang memakai satu foto destinasi
+sebagai latar, satu judul besar, satu kalimat penjelas, dan form yang bersih.
+Prinsipnya:
 
-## 2. Sekarang
+- **Satu fokus per area** — kiri bercerita, kanan mengerjakan.
+- **Sedikit kata** — 6 kata untuk judul ("Semua trip, satu panel."), satu
+  kalimat pendukung, sisanya angka.
+- **Nyata, bukan stok** — latar memakai foto destinasi unggulan dari database
+  (fallback gradasi bila data kosong).
+- **Sentuhan modern** — sudut membulat besar, field empuk tanpa border tebal,
+  tombol pil, tipografi Nunito tebal dengan letter-spacing rapat.
 
-Tata letak dua kolom (`resources/views/admin/login.blade.php`):
+## 2. Susunan
 
-**Panel kiri — penjelasan (bergradasi marun, gaya website):**
-
-- Logo + nama aplikasi, bertaut ke beranda.
-- Eyebrow "Panel operasional" dan judul besar:
-  *"Kelola perjalanan, dari kursi pertama sampai scan terakhir."*
-- Paragraf singkat tentang cakupan panel.
-- Tiga keunggulan: kapasitas per tanggal & waitlist, refund adil (H-3 penuh /
-  50% / kredit), dan scan yang terekam.
-- Statistik nyata: jumlah destinasi, paket wisata, dan booking.
+**Kiri (visual):**
+- Latar foto destinasi + overlay gradasi gelap agar teks terbaca.
+- Logo dan nama aplikasi di atas.
+- Chip kecil "Panel operasional".
+- Judul besar dua baris + satu kalimat: paket, kapasitas, pembayaran, refund,
+  scan — "tanpa spreadsheet".
+- Statistik ringkas: **destinasi · paket · booking** (angka nyata).
 - Tautan "Lihat website →".
 
-**Panel kanan — form:**
+**Kanan (form):**
+- Eyebrow "Masuk", judul "Selamat datang kembali.", satu kalimat penjelas.
+- Field email dan password bergaya *filled* (warna krem, fokus cincin marun),
+  plus tombol **Lihat/Sembunyikan** password (tanpa library).
+- "Ingat saya di perangkat ini".
+- Tombol pil **Masuk**.
+- Mikrokopi legal dengan tautan Syarat & Kebijakan Privasi.
+- "← Beranda" dan copyright.
 
-- Judul "Sign in" + penjelasan bahwa akun ini untuk admin/manajer/staf.
-- Input `email`, `password`, `remember` (nama field tidak berubah agar test
-  login staf tetap berlaku), pesan error, dan tombol Sign in.
-- Kalimat persetujuan dengan tautan Syarat & Ketentuan serta Kebijakan Privasi.
-- Tautan "← Kembali ke beranda" dan copyright.
+**Mobile (<900px):** panel visual menyusut jadi banner 240px dengan judul
+ringkas; statistik dan tautan "Lihat website" disembunyikan agar form langsung
+terlihat.
 
-**Responsif:** pada layar < `lg`, panel penjelasan tampil ringkas di atas form
-(judul tetap terbaca, statistik disembunyikan agar form cepat terlihat).
+## 3. Keamanan & kompatibilitas
 
-**Aman:** statistik dihitung di controller dengan `try/catch`; kalau database
-belum dimigrasi, halaman tetap tampil dengan angka 0 (tidak 500).
+- Nama field (`email`, `password`, `remember`), route `admin.login`, dan CSRF
+  tidak berubah — login staf/manajer tetap berjalan (`DemoStaffLoginTest`).
+- Statistik dan foto diambil di controller dengan `try/catch`; bila database
+  kosong, halaman tetap tampil (gradasi + angka 0).
+- Foto yang dipakai adalah URL yang sudah ada di data destinasi (Unsplash),
+  sehingga tidak ada berkas rahasia atau data pribadi yang terekspos.
 
-## 3. Pengujian
+## 4. Pengujian
 
-- `AdminLoginPageTest` — 2 tes / 13 assertions:
-  1. Halaman memuat judul penjelasan, keunggulan, statistik, field form,
-     tautan beranda, dan kedua dokumen legal.
-  2. Halaman tetap tampil tanpa data.
-- `LegalPagesTest` (login footer legal) dan `DemoStaffLoginTest` (login staf)
-  tetap lulus — perilaku form tidak berubah.
-- Dicek live: `GET /admin/login` mengembalikan halaman dengan teks
-  "Kelola perjalanan…".
-- `view:cache` dan Pint bersih.
+- `AdminLoginPageTest` — 2 tes / 13 assertions: teks baru, statistik, field
+  form, tautan legal, dan render tanpa data.
+- `LegalPagesTest` + `DemoStaffLoginTest` tetap lulus.
+- `view:cache` sukses; Pint bersih.
+- Verifikasi live: `GET /admin/login` mengembalikan "Semua trip, satu panel."
+  dan field `name="email"`.
 
-## 4. Catatan
+## 5. Catatan
 
-Tampilan visual belum diperiksa lewat tangkapan layar (tidak ada browser di
-lingkungan ini). Isi dan struktur sudah diverifikasi test; jika ada bagian yang
-ingin diubah (warna, foto destinasi, teks), tinggal sebutkan bagiannya.
+Tampilan visual belum diperiksa lewat tangkapan layar (lingkungan ini tidak
+punya browser). Struktur dan isi sudah teruji; jika ingin ganti foto, warna,
+atau susunan (form di kiri), cukup sebutkan.

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk panel | Travelo</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Masuk panel — Travelo</title>
     <link rel="icon" type="image/png" href="/images/logos/travelo-favicon.png">
     <link rel="apple-touch-icon" href="/images/logos/travelo-logo-192.png">
 
@@ -11,97 +11,346 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Compiled theme (Tailwind v4 + project tokens). No CDN. -->
     @vite('resources/css/app.css')
+
+    <style>
+        .login {
+            --ink: #241a1e;
+            --muted: #7a666d;
+            --rose: #8d3b52;
+            --rose-deep: #5f2333;
+            --cream: #fffbf7;
+            --field: #f7f0ec;
+            --line: #ecdfe3;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1.1fr .9fr;
+            background: var(--cream);
+            color: var(--ink);
+            font-family: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
+        }
+
+        .login__visual {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: clamp(28px, 4vw, 56px);
+            color: #fff;
+            background:
+                linear-gradient(180deg, rgba(24, 10, 16, .25) 0%, rgba(24, 10, 16, .55) 55%, rgba(24, 10, 16, .88) 100%),
+                <?php echo $featuredImage ? 'url("' . e($featuredImage) . '")' : 'radial-gradient(120% 100% at 80% 0%, #b06a72 0%, #6d2c40 45%, #3c1c28 100%)'; ?>;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .login__visual::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(90% 60% at 15% 100%, rgba(141, 59, 82, .35), transparent 70%);
+            pointer-events: none;
+        }
+
+        .login__brand {
+            position: relative;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-family: "Nunito", sans-serif;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            font-size: 19px;
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .login__brand img { width: 40px; height: 40px; }
+
+        .login__pitch { position: relative; z-index: 1; max-width: 30ch; }
+
+        .login__chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .14);
+            border: 1px solid rgba(255, 255, 255, .22);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: #ffe8e4;
+            backdrop-filter: blur(6px);
+        }
+
+        .login__chip::before {
+            content: "";
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #ffd9cf;
+        }
+
+        .login__title {
+            font-family: "Nunito", sans-serif;
+            font-weight: 800;
+            font-size: clamp(38px, 4.6vw, 62px);
+            line-height: .98;
+            letter-spacing: -.045em;
+            margin: 18px 0 14px;
+        }
+
+        .login__sub {
+            margin: 0;
+            font-size: clamp(14px, 1.3vw, 16px);
+            color: rgba(255, 255, 255, .82);
+            line-height: 1.6;
+        }
+
+        .login__stats {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-top: 30px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, .8);
+        }
+
+        .login__stats strong {
+            font-family: "Nunito", sans-serif;
+            font-size: 17px;
+            font-weight: 800;
+            color: #fff;
+            margin-right: 4px;
+        }
+
+        .login__stats .dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.4); }
+
+        .login__link {
+            position: relative;
+            z-index: 1;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            text-decoration-color: rgba(255,255,255,.5);
+            align-self: flex-start;
+            margin-top: 26px;
+        }
+
+        .login__panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(26px, 5vw, 64px);
+        }
+
+        .login__form { width: 100%; max-width: 372px; }
+
+        .login__eyebrow {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--rose);
+            margin: 0 0 10px;
+        }
+
+        .login__h1 {
+            font-family: "Nunito", sans-serif;
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -.03em;
+            margin: 0 0 6px;
+        }
+
+        .login__hint { margin: 0 0 28px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+        .field { margin-bottom: 16px; }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 7px;
+        }
+
+        .field__wrap { position: relative; }
+
+        .field input {
+            width: 100%;
+            min-height: 52px;
+            padding: 14px 16px;
+            border: 1px solid transparent;
+            border-radius: 16px;
+            background: var(--field);
+            color: var(--ink);
+            font-size: 15px;
+            font-family: inherit;
+            outline: none;
+            transition: background .15s ease, box-shadow .15s ease;
+        }
+
+        .field input::placeholder { color: #a08c93; }
+
+        .field input:focus {
+            background: #fff;
+            box-shadow: 0 0 0 2px rgba(141, 59, 82, .22);
+        }
+
+        .field__toggle {
+            position: absolute;
+            top: 50%;
+            right: 6px;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            color: var(--rose);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .remember {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--muted);
+            font-size: 13px;
+            margin: 6px 0 24px;
+            cursor: pointer;
+        }
+
+        .remember input {
+            width: 18px; height: 18px;
+            accent-color: var(--rose);
+        }
+
+        .submit {
+            width: 100%;
+            min-height: 52px;
+            border: 0;
+            border-radius: 999px;
+            background: var(--rose);
+            color: #fff;
+            font-family: "Nunito", sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: -.01em;
+            cursor: pointer;
+            transition: background .15s ease, transform .15s ease;
+        }
+
+        .submit:hover { background: var(--rose-deep); transform: translateY(-1px); }
+        .submit:active { transform: none; }
+
+        .alert {
+            background: #fff1f0;
+            border: 1px solid #f3c9c5;
+            color: #8c2b22;
+            padding: 12px 14px;
+            border-radius: 14px;
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+
+        .login__legal {
+            margin: 20px 0 0;
+            font-size: 12px;
+            line-height: 1.7;
+            color: var(--muted);
+        }
+
+        .login__legal a { color: var(--rose); font-weight: 700; text-decoration: none; }
+        .login__legal a:hover { text-decoration: underline; }
+
+        .login__back {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 28px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .login__back a { color: var(--rose); font-weight: 700; text-decoration: none; }
+
+        @media (max-width: 900px) {
+            .login { grid-template-columns: 1fr; }
+            .login__visual {
+                min-height: 240px;
+                padding: 22px 22px 26px;
+                background-position: center 40%;
+            }
+            .login__title { font-size: 30px; margin: 12px 0 8px; max-width: 18ch; }
+            .login__sub { font-size: 13px; max-width: 34ch; }
+            .login__stats, .login__link { display: none; }
+            .login__panel { align-items: flex-start; padding: 26px 22px 40px; }
+            .login__form { max-width: none; }
+        }
+    </style>
 </head>
-<body class="min-h-screen bg-cream font-sans text-ink">
-    <main class="min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
+<body>
+    <main class="login">
+        <section class="login__visual">
+            <a href="{{ url('/') }}" class="login__brand">
+                <img src="/images/logos/travelo-logo-primary.png" alt="" width="40" height="40">
+                {{ config('app.name', 'Travelo') }}
+            </a>
 
-        <!-- Brand / explanation panel -->
-        <section class="relative overflow-hidden bg-gradient-to-br from-[#3c1c28] via-[#6d2c40] to-[#8d3b52] text-white px-6 py-10 sm:px-10 lg:px-14 lg:py-14 flex flex-col justify-between">
-            <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border border-white/15"></div>
-            <div aria-hidden="true" class="pointer-events-none absolute -left-20 bottom-10 h-64 w-64 rounded-full bg-white/5 blur-2xl"></div>
-
-            <div class="relative">
-                <a href="{{ url('/') }}" class="inline-flex items-center gap-3 text-white/90 hover:text-white">
-                    <img src="/images/logos/travelo-logo-primary.png" alt="Travelo" class="h-10 w-10" width="40" height="40">
-                    <span class="text-lg font-extrabold tracking-tight">{{ config('app.name', 'Travelo') }}</span>
-                </a>
-
-                <p class="mt-10 text-xs font-semibold uppercase tracking-[0.22em] text-white/70">Panel operasional</p>
-                <h1 class="mt-3 text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold leading-[1.1] tracking-tight">
-                    Kelola perjalanan,<br>dari kursi pertama<br>sampai scan terakhir.
-                </h1>
-                <p class="mt-4 max-w-md text-sm sm:text-base text-white/80 leading-relaxed">
-                    Satu tempat untuk paket wisata, kapasitas per tanggal, pembayaran,
-                    refund, kredit perjalanan, dan riwayat scan gerbang.
+            <div class="login__pitch">
+                <span class="login__chip">Panel operasional</span>
+                <h1 class="login__title">Semua trip, satu panel.</h1>
+                <p class="login__sub">
+                    Paket, kapasitas, pembayaran, refund, dan scan gerbang —
+                    semuanya sinkron tanpa spreadsheet.
                 </p>
 
-                <ul class="mt-8 space-y-4 max-w-md text-sm text-white/85">
-                    <li class="flex gap-3">
-                        <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/12 text-white">◎</span>
-                        <span><strong class="font-semibold text-white">Kapasitas per tanggal.</strong> Kursi dihitung otomatis; tanggal penuh punya waitlist.</span>
-                    </li>
-                    <li class="flex gap-3">
-                        <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/12 text-white">↺</span>
-                        <span><strong class="font-semibold text-white">Refund yang adil.</strong> H-3 penuh, selebihnya 50%, atau jadi kredit 6 bulan.</span>
-                    </li>
-                    <li class="flex gap-3">
-                        <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/12 text-white">✓</span>
-                        <span><strong class="font-semibold text-white">Scan terekam.</strong> Tiap tiket divalidasi tanda tangan, versi, dan status pakai.</span>
-                    </li>
-                </ul>
+                <div class="login__stats">
+                    <span><strong>{{ $stats['destinations'] ?? 0 }}</strong>destinasi</span>
+                    <span class="dot" aria-hidden="true"></span>
+                    <span><strong>{{ $stats['packages'] ?? 0 }}</strong>paket</span>
+                    <span class="dot" aria-hidden="true"></span>
+                    <span><strong>{{ $stats['bookings'] ?? 0 }}</strong>booking</span>
+                </div>
             </div>
 
-            <div class="relative mt-10 flex flex-wrap items-end gap-x-8 gap-y-4">
-                <div>
-                    <div class="text-2xl font-extrabold">{{ $stats['destinations'] ?? 0 }}</div>
-                    <div class="text-xs text-white/70">Destinasi</div>
-                </div>
-                <div>
-                    <div class="text-2xl font-extrabold">{{ $stats['packages'] ?? 0 }}</div>
-                    <div class="text-xs text-white/70">Paket wisata</div>
-                </div>
-                <div>
-                    <div class="text-2xl font-extrabold">{{ $stats['bookings'] ?? 0 }}</div>
-                    <div class="text-xs text-white/70">Booking tercatat</div>
-                </div>
-                <a href="{{ url('/') }}" class="ml-auto text-xs font-semibold text-white/80 underline underline-offset-4 hover:text-white">
-                    Lihat website →
-                </a>
-            </div>
+            <a class="login__link" href="{{ url('/') }}">Lihat website →</a>
         </section>
 
-        <!-- Sign-in panel -->
-        <section class="flex items-center justify-center px-4 py-10 sm:px-8 lg:px-12">
-            <div class="w-full max-w-md">
-                <div class="mb-7 lg:hidden">
-                    <img src="/images/logos/travelo-logo-primary.png" alt="Travelo" class="h-16 w-16" width="64" height="64">
-                </div>
+        <section class="login__panel">
+            <div class="login__form">
+                <p class="login__eyebrow">Masuk</p>
+                <h2 class="login__h1">Selamat datang kembali.</h2>
+                <p class="login__hint">Admin, manajer, dan staf gerbang memakai akun ini. Traveller memakai aplikasi.</p>
 
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
-                    <h2 class="text-xl font-bold text-ink">Sign in</h2>
-                    <p class="text-sm text-muted mt-1 mb-6">
-                        Gunakan akun admin, manajer, atau staf Travelo. Traveller memakai aplikasi Android.
-                    </p>
+                @if ($errors->any())
+                    <div class="alert" role="alert" aria-live="polite">{{ $errors->first() }}</div>
+                @endif
 
-                    @if ($errors->any())
-                        <div role="alert" aria-live="polite" class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl mb-5 text-sm">
-                            {{ $errors->first() }}
-                        </div>
-                    @endif
+                <form method="POST" action="{{ route('admin.login') }}" novalidate>
+                    @csrf
 
-                    <form method="POST" action="{{ route('admin.login') }}" class="space-y-5">
-                        @csrf
-
-                        <div>
-                            <label for="email" class="block text-sm font-semibold text-slate-700 mb-1.5">Email</label>
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <div class="field__wrap">
                             <input
                                 type="email"
                                 name="email"
                                 id="email"
                                 value="{{ old('email') }}"
-                                class="w-full min-h-[48px] px-4 py-3 bg-white border border-slate-200 rounded-xl text-ink placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors outline-none"
                                 placeholder="admin@travelo.com"
                                 autocomplete="username"
                                 inputmode="email"
@@ -109,52 +358,59 @@
                                 autofocus
                             >
                         </div>
+                    </div>
 
-                        <div>
-                            <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <div class="field__wrap">
                             <input
                                 type="password"
                                 name="password"
                                 id="password"
-                                class="w-full min-h-[48px] px-4 py-3 bg-white border border-slate-200 rounded-xl text-ink placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors outline-none"
                                 placeholder="Masukkan password"
                                 autocomplete="current-password"
                                 required
                             >
+                            <button type="button" class="field__toggle" id="toggle-password" aria-label="Tampilkan password">Lihat</button>
                         </div>
+                    </div>
 
-                        <label class="flex items-center gap-3 min-h-[48px] cursor-pointer">
-                            <input
-                                type="checkbox"
-                                name="remember"
-                                class="h-5 w-5 rounded border-slate-300 text-primary focus:ring-primary"
-                            >
-                            <span class="text-sm text-slate-600">Ingat saya di perangkat ini</span>
-                        </label>
+                    <label class="remember">
+                        <input type="checkbox" name="remember">
+                        <span>Ingat saya di perangkat ini</span>
+                    </label>
 
-                        <button
-                            type="submit"
-                            class="w-full min-h-[48px] bg-primary hover:bg-primary-dark text-white py-3 rounded-xl font-bold transition-colors shadow-sm"
-                        >
-                            Sign in
-                        </button>
-                    </form>
+                    <button type="submit" class="submit">Masuk</button>
+                </form>
 
-                    <p class="mt-6 text-xs text-slate-500 leading-relaxed">
-                        Dengan masuk, kamu menyetujui
-                        <a href="{{ route('legal.terms') }}" class="font-medium text-primary hover:underline">Syarat &amp; Ketentuan</a>
-                        dan
-                        <a href="{{ route('legal.privacy') }}" class="font-medium text-primary hover:underline">Kebijakan Privasi</a>.
-                        Akses tercatat di activity log.
-                    </p>
-                </div>
+                <p class="login__legal">
+                    Dengan masuk kamu menyetujui
+                    <a href="{{ route('legal.terms') }}">Syarat &amp; Ketentuan</a> dan
+                    <a href="{{ route('legal.privacy') }}">Kebijakan Privasi</a>.
+                </p>
 
-                <div class="mt-6 flex items-center justify-between text-xs text-slate-500">
-                    <a href="{{ url('/') }}" class="font-medium text-primary hover:underline">← Kembali ke beranda</a>
+                <div class="login__back">
+                    <a href="{{ url('/') }}">← Beranda</a>
                     <span>&copy; {{ date('Y') }} {{ config('app.name', 'Travelo') }}</span>
                 </div>
             </div>
         </section>
     </main>
+
+    <script>
+        // Show/hide password without a library; the label follows the state.
+        (function () {
+            var toggle = document.getElementById('toggle-password');
+            var input = document.getElementById('password');
+            if (!toggle || !input) return;
+
+            toggle.addEventListener('click', function () {
+                var showing = input.type === 'text';
+                input.type = showing ? 'password' : 'text';
+                toggle.textContent = showing ? 'Lihat' : 'Sembunyikan';
+                toggle.setAttribute('aria-label', showing ? 'Tampilkan password' : 'Sembunyikan password');
+            });
+        })();
+    </script>
 </body>
 </html>
