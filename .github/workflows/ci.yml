@@ -30,6 +30,19 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      # The web views use @vite, so a manifest must exist or every page that
+      # renders them fails with ViteManifestNotFoundException.
+      - name: Build front-end assets
+        run: |
+          npm ci
+          npm run build
+
       - name: Prepare environment
         run: |
           cp .env.example .env
@@ -57,9 +70,12 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      # sdkmanager no longer ships a package literally called "tools"; naming
+      # it explicitly made the action fail before a single test ran.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
+        with:
+          packages: platform-tools "platforms;android-35" "build-tools;35.0.0"
       # app/google-services.json is git-ignored on purpose (it contains project
       # identifiers). The google-services Gradle plugin only needs a well-formed
       # file to generate resources, so CI uses a fixed placeholder. Never put a
