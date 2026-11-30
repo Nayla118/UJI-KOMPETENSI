@@ -26,7 +26,7 @@ dan waitlist yang dihitung server.
 
 | Metrik | Nilai |
 |---|---|
-| Test backend | **515 lulus / 2.673 assertions** |
+| Test backend | **521 lulus / 2.703 assertions** |
 | Test Android | **187** |
 | Destinasi / paket | **30 / 41** |
 | Perintah terjadwal | 6 |
@@ -66,7 +66,7 @@ Tujuan: aplikasi aman dipakai orang luar, bukan hanya demo.
 | Aktifkan QRIS di dashboard Midtrans | Metode bayar paling populer | QRIS muncul di Snap |
 | Isi identitas legal + domain HTTPS | Halaman syarat/privasi masih draft | `release-check` tanpa WARN legal |
 | `composer update` patch keamanan | 5 advisory Symfony | `composer audit` bersih |
-| Push repo + jalankan CI | 515 tes belum pernah jalan di GitHub | CI hijau |
+| Push repo + jalankan CI | 521 tes belum pernah jalan di GitHub | CI hijau |
 
 **Risiko:** kredensial pihak ketiga (Midtrans/domain) di luar kendali kode.
 
@@ -144,7 +144,7 @@ Tujuan: siap volume besar dan audit.
 > publik."
 
 > **Slide 6 — Bukti kualitas**
-> "Kualitas bukan klaim. Saat ini ada **515 tes backend dengan 2.673 assertion**
+> "Kualitas bukan klaim. Saat ini ada **521 tes backend dengan 2.703 assertion**
 > dan **187 tes Android**. Kami juga punya perintah preflight yang memeriksa
 > dua belas hal sebelum rilis: environment, HTTPS, queue, Firebase, Midtrans,
 > scheduler, dan lainnya. Hasil terakhir: sembilan lolos, tiga peringatan, nol

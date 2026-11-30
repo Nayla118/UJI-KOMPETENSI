@@ -394,7 +394,7 @@ Booking lama yang tidak memiliki baris pengunjung tetap dapat e-ticket
 - Login admin punya label, autocomplete, target 48px, pesan error
   danger-tinted, dan logo existing. Staff diarahkan ke `/admin/scanner`;
   admin tetap ke dashboard.
-- Halaman `/admin/scanner` tersedia untuk `admin` dan `owner`: kamera QR
+- Halaman `/admin/scanner` tersedia untuk `admin` (semua destinasi); gate staff memakai `/staff/scanner` dan dibatasi region yang ditugaskan. Kamera QR
   yang mulai otomatis di HTTPS/localhost, pemilih kamera (preferensi kamera
   belakang), upload screenshot QR, input token manual, cakupan destinasi, dan
   popup hasil sukses/used/expired/not-paid/forbidden. QR yang terdeteksi
@@ -600,13 +600,7 @@ mengembalikan **429** karena cooldown. Isi inbox tidak diperiksa otomatis.
   filter status, pencarian, sorotan overdue, dan aksi verify/reject langsung
   dari tabel. Endpoint `/admin/visitors/{visitor}/document-review`, reissue, dan
   download dokumen tetap seperti sebelumnya.
-- **Penugasan staff sudah punya UI (dikonfirmasi 2026-11-10).** Admin/manager
-  mengelola `gate_staff` beserta **region**-nya di `/admin/staff` (create/edit,
-  reset password, aktif/nonaktif). Owner mengelola `gate_staff`/`manager`
-  beserta **destinasi** (pivot `destination_user`) di `/owner/staff`. Jadi tidak
-  ada penugasan yang perlu diedit lewat database; admin sengaja memakai region
-  (satu region mencakup beberapa destinasi), sedangkan owner memakai destinasi
-  spesifik.
+- **Penugasan staff sudah punya UI (dikonfirmasi 2026-11-10).** Admin dan manager mengelola `gate_staff` beserta **region**-nya di `/admin/staff` (create/edit, reset password, aktif/nonaktif). Admin juga mengelola akun `manager` di `/admin/managers`. Manager hanya melihat staf yang ia buat sendiri (`created_by`). Tidak ada penugasan yang perlu diedit lewat database; batas scan gate staff mengikuti `user_regions`, bukan daftar destinasi per orang. Role `owner` sudah dihapus — alamat `/owner` hanya redirect lama.
 - Alur form pengunjung + upload dokumen di Android sudah lolos build, unit
   test, dan lint, tetapi belum diuji ulang end-to-end di emulator/perangkat
   pada pass ini. Backend flow-nya sudah diuji otomatis.
@@ -748,7 +742,7 @@ tanggal yang penuh kembali punya kursi. Aturannya:
 ### Info hari-H di tiket
 
 Kolom `tour_packages.visit_time`, `operator_name`, `operator_phone`, dan
-`meeting_point` (semua opsional) diisi di panel admin (dan form owner). Nilainya
+`meeting_point` (semua opsional) diisi di panel admin (termasuk manager). Nilainya
 muncul di halaman paket Android, e-ticket, invoice cetak, dan email bukti
 pembayaran, sehingga traveller tahu jam datang, titik kumpul, dan nomor yang
 bisa dihubungi tanpa membuka aplikasi. Paket lama tanpa data ini tetap
@@ -866,8 +860,7 @@ terakhir, dan sepanjang waktu. Hak akses memakai permission baru
 miliknya sendiri di `/staff/scanner/history` agar tidak bisa melihat scan
 petugas lain.
 
-**Yang belum ada:** penugasan per-destinasi untuk admin (admin memakai region
-secara desain); owner sudah memakai pivot destinasi di `/owner/staff`.
+**Yang belum ada:** penugasan per-destinasi untuk gate staff (memakai region secara desain). Manager mencakup semua destinasi, jadi tidak ada pivot per-orang yang perlu diisi.
 
 ---
 

@@ -389,8 +389,7 @@ dokumen, dan data pribadi **tidak** pernah dimasukkan.
 ### 5.7 Akun dan audit
 
 - **Admin** mengelola akun admin/manager, reset password, aktif/nonaktif.
-- **Admin/manager** membuat gate staff: pilih region, sistem membuat password
-  sementara 16 karakter yang ditampilkan **sekali**.
+- **Admin/manager** membuat gate staff: pilih region, lalu **isi sendiri password-nya** (minimal 8 karakter + konfirmasi) di form tambah staf. Staf bisa langsung login setelah akun dibuat. Kalau lupa, **Reset Password** di menu Staf membuat password sementara 16 karakter yang ditampilkan **sekali**.
 - Staff **dinonaktifkan, bukan dihapus**, supaya jejak audit tetap ada.
 - **Activity log** mencatat perubahan penting: aktor, objek, dan detail
   sebelum/sesudah.

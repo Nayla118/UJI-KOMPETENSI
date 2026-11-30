@@ -39,7 +39,7 @@
 | Bagian | Deskripsi |
 |---|---|
 | **Travelo-Android** | Aplikasi mobile untuk traveller: mencari destinasi, memesan paket, membayar, menerima e-ticket ber-QR, mengisi identitas pengunjung, membatalkan booking, dan menulis ulasan terverifikasi. |
-| **Travelo-Backend** | REST API Laravel untuk aplikasi Android sekaligus panel admin/owner berbasis web (Blade + Tailwind) untuk mengelola destinasi, paket, booking, pembayaran, kuota, promo, pembatalan, refund, ulasan, pengguna, laporan, dan scanner tiket. |
+| **Travelo-Backend** | REST API Laravel untuk aplikasi Android sekaligus panel admin/manager berbasis web (Blade + Tailwind) untuk mengelola destinasi, paket, booking, pembayaran, kuota, promo, pembatalan, refund, ulasan, pengguna, laporan, dan scanner tiket. |
 
 Prinsip utama:
 
@@ -82,27 +82,30 @@ Prinsip utama:
 | **Booking dan pembayaran** | Daftar, detail, ubah status booking/pembayaran, riwayat pembayaran. |
 | **Permintaan pembatalan** | Antrean approval/rejection, catatan admin, estimasi refund bertingkat, auto-refund Midtrans opsional, dan retry refund. |
 | **Promo dan voucher** | CRUD kode, tipe diskon, kuota, jadwal, batas paket/destinasi, riwayat pemakaian, aktif/nonaktif, audit log. |
-| **Scanner tiket** | Verifikasi dan redeem QR tiket; admin bisa semua destinasi, owner hanya destinasi yang ditugaskan. |
+| **Scanner tiket** | Verifikasi dan redeem QR tiket. Hanya admin (`/admin/scanner`) dan gate staff (`/staff/scanner`, terbatas region). Manager tidak memegang izin scan. |
 | **Antrean dokumen pengunjung** | Daftar dokumen yang menunggu review (filter status, pencarian, sorotan overdue) dengan aksi verify/reject langsung dari tabel. |
 | **Log scan** | Seluruh tiket yang sudah di-redeem: waktu scan, petugas, destinasi, filter tanggal, dan pencarian. |
 | **Moderasi ulasan** | Sembunyikan/tampilkan ulasan dengan alasan; perubahan dicatat di audit log. |
 | **Pengguna dan activity log** | Kelola pengguna dan audit trail perubahan penting. |
 | **Laporan dan analitik** | Kartu ringkasan, enam chart, tabel rincian, export CSV, dan HTML siap cetak/PDF. |
-| **Kelola owner** | Admin membuat/mengatur akun owner dan destinasi yang ditugaskan. |
+| **Kelola manager** | Admin membuat/mengatur akun manager (`admin.managers.*`) dan akun staf gerbang. |
 
-### 2.3 Sisi Owner (Web)
+### 2.3 Sisi Manager (Web)
+
+Manager memakai panel yang **sama** dengan admin (`/admin`). Yang berbeda hanya permission, bukan alamat URL.
 
 | Fitur | Keterangan |
 |---|---|
-| **Dashboard owner** | Ringkasan untuk destinasi yang ditugaskan. |
-| **Destinasi dan paket** | Hanya destinasi/paket miliknya. |
-| **Kuota** | Override kapasitas dan tanggal tutup untuk paket miliknya. |
-| **Booking** | Melihat booking untuk destinasi miliknya. |
-| **Pembatalan** | Approve/reject/refund untuk booking di destinasi miliknya. |
-| **Scanner** | Redeem tiket hanya untuk destinasi yang ditugaskan. |
-| **Staf** | Kelola manager dan gate_staff untuk destinasi miliknya (tambah, ubah, nonaktifkan/aktifkan; nonaktifkan, jangan hapus). |
-| **Laporan check-in** | Laporan kunjungan dan export. |
-| **Profil** | Ubah profil owner. |
+| **Dashboard dan laporan** | Ringkasan pendapatan, booking, pembayaran, laporan check-in + export. |
+| **Destinasi dan paket** | CRUD seluruh destinasi dan paket (sama seperti admin). |
+| **Kuota** | Override kapasitas dan penutupan tanggal. |
+| **Booking dan pembayaran** | Lihat daftar/detail serta ubah status booking dan pembayaran. |
+| **Pembatalan dan refund** | Approve/reject, tandai refund terkirim, override nominal, retry refund. |
+| **Promo dan voucher** | CRUD kode promo, jadwal, kuota, batas paket/destinasi. |
+| **Dokumen pengunjung** | Verifikasi/tolak dokumen identitas (disk privat). |
+| **Staf gerbang** | Membuat dan mengelola gate staff **yang ia buat sendiri** (`created_by`), termasuk region dan reset password. |
+| **Log scan global** | `scanner.history.all` — melihat siapa memindai apa dan kapan. |
+| **Tidak boleh** | Scan/redeem tiket (`tickets.redeem`), moderasi ulasan, kelola akun admin/manager, import/export master data. |
 
 ---
 
@@ -127,7 +130,7 @@ Prinsip utama:
                                               ┌─────────────────────┴───────────────────┐
                                               │                                         │
                                     ┌─────────▼─────────┐                     ┌─────────▼─────────┐
-                                    │ Midtrans Snap      │                     │ Admin / Owner      │
+                                    │ Midtrans Snap      │                     │ Admin / Manager    │
                                     │ + Webhook callback │                     │ Blade + Tailwind   │
                                     └────────────────────┘                     └────────────────────┘
 ```
@@ -222,13 +225,13 @@ UJI KOMPETENSI/
 ├── DOKUMENTASI.md                  # Panduan operasional rinci
 ├── docs/                           # Laporan audit & catatan verifikasi
 │
-├── Travelo-Backend/                # Laravel API + panel admin/owner
+├── Travelo-Backend/                # Laravel API + panel admin/manager
 │   ├── app/
 │   │   ├── Console/Commands/       # Purge dokumen, reminder, expire, cek webhook
 │   │   ├── Http/
 │   │   │   ├── Controllers/Api/    # Endpoint JSON untuk Android
 │   │   │   ├── Controllers/Admin/  # Controller panel admin
-│   │   │   ├── Controllers/Owner/  # Controller portal owner
+│   │   │   ├── Controllers/Owner/  # Legacy: tidak dirutekan (portal pindah ke /admin & /staff)
 │   │   │   └── Middleware/         # Role, optional Sanctum, Firebase
 │   │   ├── Jobs/                   # ProcessAutoRefund
 │   │   ├── Models/                 # Eloquent model
@@ -241,11 +244,11 @@ UJI KOMPETENSI/
 │   │   └── database.sqlite         # DB development
 │   ├── resources/
 │   │   ├── views/admin/            # Blade admin
-│   │   ├── views/owner/            # Blade owner
+│   │   ├── views/owner/            # Blade legacy (tidak dirutekan)
 │   │   └── js/                     # Chart.js & scanner
 │   ├── routes/
 │   │   ├── api.php                 # REST API
-│   │   ├── web.php                 # Admin/owner/scanner/webhook landing
+│   │   ├── web.php                 # Admin/manager/staff/scanner/webhook landing
 │   │   └── console.php             # Scheduler
 │   └── tests/                      # Feature & unit test
 │
@@ -333,7 +336,8 @@ Akses:
 
 - API: `http://127.0.0.1:8000/api`
 - Panel admin: `http://127.0.0.1:8000/admin`
-- Portal owner: `http://127.0.0.1:8000/owner`
+- Portal staf gerbang: `http://127.0.0.1:8000/staff` (gate staff)
+- `/owner` hanya redirect lama: gate staff → `/staff/scanner`, admin & manager → `/admin`
 
 ### 7.1 Scheduler
 
@@ -600,10 +604,11 @@ Password admin minimal 12 karakter.
 | Role | Akses |
 |---|---|
 | `traveller` | API Android: booking, pembayaran, e-ticket, pembatalan, ulasan, profil. Tidak punya akses web portal. |
-| `admin` | Seluruh panel admin, termasuk laporan/analitik, scanner semua destinasi, moderasi ulasan, refund, dan kelola owner. Semua permission (`*`). |
-| `owner` | Portal `/owner`: scanner tiket, kunjungan, dan laporan check-in hanya untuk destinasi yang ditugaskan. Boleh kelola staf (manager, gate_staff) untuk destinasinya. |
-| `manager` | Portal `/owner`: redeem tiket, edit destinasi/paket miliknya, kuota & tanggal tutup, lihat booking, approve/reject pembatalan, refund, pembayaran & laporan pendapatan, laporan check-in, dokumen identitas (dilihat saja). Tidak boleh CRUD destinasi baru/hapus, promo, atau kelola staf. |
-| `gate_staff` | Portal `/owner`: HANYA scanner tiket dan riwayat scan miliknya sendiri. Tidak ada data nominal, email/telepon, atau identitas di layar scan. |
+| `admin` | Panel `/admin` dengan seluruh permission (`*`): semua menu, scanner semua destinasi, moderasi ulasan, kelola akun admin/manager, import/export master data. |
+| `manager` | Panel `/admin` (URL sama, menu lebih sedikit): destinasi/paket/kuota, promo, booking & pembayaran, approve pembatalan + refund, dokumen pengunjung, staf gate staff yang ia buat, laporan & log scan global. **Tidak** memegang `tickets.redeem` (tidak bisa scan), tidak bisa moderasi ulasan, tidak bisa mengelola akun admin/manager, tidak bisa import/export master data. |
+| `gate_staff` | Panel `/staff`: HANYA scanner tiket dan riwayat scan miliknya sendiri. Cakupan scan = **region** yang ditugaskan (`user_regions`), bukan per destinasi. Tidak ada data nominal, email/telepon, atau identitas di layar scan. |
+
+> Role `owner` sudah **dihapus** dari kode; tanggung jawabnya pindah ke `manager`. Alamat `/owner` masih ada hanya sebagai redirect lama.
 
 ### 10.1 Middleware
 
@@ -611,13 +616,20 @@ Password admin minimal 12 karakter.
 |---|---|
 | `auth:sanctum` | Melindungi endpoint API traveller. |
 | `optional.sanctum` | Menempelkan user bila token valid, tanpa mewajibkan token (katalog + `is_wishlisted`). |
-| `auth` + `permission:<nama>` | Halaman portal admin/owner; permission adalah satu-satunya kebenaran (tidak menumpuk `role:` di route portal). `scanner.history` = riwayat scan sendiri (gate staff), `scanner.history.all` = log scan global (admin & manager). |
+| `auth` + `permission:<nama>` | Halaman portal `/admin` (admin & manager) dan `/staff` (gate staff); permission adalah satu-satunya kebenaran (tidak menumpuk `role:` di route portal). `scanner.history` = riwayat scan sendiri (gate staff), `scanner.history.all` = log scan global (admin & manager). |
 | `auth` + `active` | Menolak akun yang dinonaktifkan (web login & token API); token Cabut saat dinonaktifkan. |
 | `throttle:*` | Rate limit per endpoint sensitif. |
 
-### 10.2 Relasi owner–destinasi
+### 10.2 Cakupan data (di mana boleh)
 
-Owner, manager, dan gate_staff dihubungkan ke destinasi lewat pivot `destination_user`. Role menentukan APA yang boleh dilakukan; pivot menentukan DI MANA. Admin tidak terbatas oleh pivot. Setiap staff (owner/manager/gate_staff) wajib punya minimal satu destinasi di pivot. User dengan `is_active = false` tidak bisa login web maupun memakai token API.
+Role menentukan APA yang boleh dilakukan; cakupan menentukan DI MANA.
+
+| Role | Cakupan |
+|---|---|
+| `admin`, `manager` | Semua destinasi (`accessibleDestinationIds()` mengembalikan seluruh id). |
+| `gate_staff` | Hanya destinasi yang `destinations.region`-nya cocok dengan baris `user_regions` miliknya (mis. region `Bali`). |
+
+Pivot `destination_user` masih ada untuk kompatibilitas data lama, tetapi penentuan akses sekarang memakai role + `user_regions`. User dengan `is_active = false` tidak bisa login web maupun memakai token API, dan token Sanctum-nya dicabut otomatis saat dinonaktifkan.
 
 ### 10.3 Akun demo (seeder, hanya local/testing)
 
@@ -626,12 +638,11 @@ Owner, manager, dan gate_staff dihubungkan ke destinasi lewat pivot `destination
 | Role | Email | Password | Masuk lewat |
 |---|---|---|---|
 | `admin` | admin@travelo.com | admin123 | Web `/admin` |
-| `owner` | owner@travelo.com | owner123 | Web `/owner` |
-| `manager` | manager@travelo.com | manager123 | Web `/owner` |
-| `gate_staff` | gate@travelo.com | gate123 | Web `/owner` (hanya scanner) |
+| `manager` | manager@travelo.com | manager123 | Web `/admin` |
+| `gate_staff` | staff@travelo.com | staff123 | Web `/staff` (region Bali) |
 | `traveller` | traveller@travelo.com | traveller123 | Aplikasi Android (Firebase) |
 
-Owner, manager, dan gate_staff ditugaskan ke minimal satu destinasi demo yang sama lewat pivot `destination_user`. Aturan password minimal 12 karakter tetap berlaku untuk akun admin lewat `.env` (`TRAVELO_ADMIN_PASSWORD`) dan form.
+Seeder demo hanya membuat dua destinasi contoh — *Pantai Kuta* (region `Bali`) dan *Pulau Bunaken* (region `Sulawesi Utara`) — supaya batas region gate staff bisa diuji: akun `staff@travelo.com` hanya bisa memindai tiket destinasi region Bali. Aturan password minimal 12 karakter tetap berlaku untuk akun admin lewat `.env` (`TRAVELO_ADMIN_PASSWORD`) dan form.
 
 ---
 
@@ -765,24 +776,19 @@ Prefix: `/admin`
 | Log scan | `admin.scanner.history` (permission `scanner.history.all`) |
 | Activity log | `admin.activity-logs.index` |
 | Import/Export | `admin.import.*`, `admin.export.*` |
-| Kelola owner | `admin.owners.*` |
+| Kelola manager | `admin.managers.*` (khusus admin, `admin.manage`) |
+| Staf gerbang | `admin.staff.*` (admin: semua; manager: hanya yang ia buat) |
 
-### 11.6 Portal owner (web)
+### 11.6 Portal staf gerbang (web)
 
-Prefix: `/owner`
+Prefix: `/staff` — hanya untuk `gate_staff`.
 
 | Area | Route utama |
 |---|---|
-| Dashboard | `owner.dashboard` |
-| Destinasi sendiri | `owner.destinations.*` |
-| Paket sendiri | `owner.tour-packages.*` |
-| Kuota | `owner.tour-packages.availability` |
-| Booking | `owner.bookings.index`, `owner.bookings.show` |
-| Pembatalan | `owner.change-requests.*` |
-| Scanner | `owner.scanner`, `owner.tickets.redeem` |
-| Staf | `owner.staff.*` |
-| Profil | `owner.profile.*` |
-| Laporan check-in | `owner.laporan.index`, `owner.laporan.export` |
+| Scanner | `staff.scanner`, `staff.tickets.redeem` |
+| Riwayat scan sendiri | `staff.scanner.history` |
+
+Catatan: `/owner/*` masih ada sebagai redirect lama — gate staff diarahkan ke `/staff/scanner`, admin & manager ke `/admin`. Controller dan Blade di folder `Owner/` sudah tidak dirutekan (legacy).
 
 ### 11.7 Halaman publik (web, tanpa login)
 
@@ -830,7 +836,7 @@ Pilih paket & tanggal
 1. E-ticket hanya terbit untuk booking `paid` + `confirmed`.
 2. Semua dokumen pengunjung harus lengkap.
 3. QR berisi token yang ditandatangani server dan memiliki masa berlaku.
-4. Staff memindai QR di `/admin/scanner` atau `/owner/scanner`.
+4. Staff memindai QR di `/admin/scanner` (admin) atau `/staff/scanner` (gate staff).
 5. Token hanya dapat diredeem satu kali; scan kedua ditolak.
 6. Setelah redeem, status tiket menjadi `used` dan push notification dikirim.
 
@@ -838,7 +844,7 @@ Pilih paket & tanggal
 
 1. Traveller mengirim permintaan lewat `POST /bookings/{id}/change-requests` (`type = cancellation` atau `reschedule`).
 2. Booking **tidak berubah** selama status masih `pending`.
-3. Admin/owner menyetujui → booking menjadi `cancelled`.
+3. Admin/manager menyetujui → booking menjadi `cancelled`.
 4. Saat persetujuan, `RefundPolicyService` menghitung refund dari **nominal yang benar-benar dibayar** (`bookings.total_price`, sudah termasuk diskon promo), lalu snapshot-nya disimpan di `booking_change_requests`:
    - `refund_percentage` — persentase tier (100 / 50 / 0);
    - `refund_amount` — nominal refund pada saat itu (bukan dihitung ulang saat laporan).
@@ -853,7 +859,7 @@ Pilih paket & tanggal
 9. Admin dapat **override** `refund_amount` (goodwill untuk tier 0% atau nominal kesepakatan lain) selama status belum `processing`/`refunded`. Nominal dibatasi 0..`total_price`, persentase dihitung ulang, dan perubahan dicatat di `activity_logs` sebagai `Booking refund amount overridden`.
 10. Refund `pending` yang sudah lebih dari 3 hari disorot *overdue* di panel admin; kartu ringkasan menampilkan jumlah dan total nominal, dan daftar diurutkan dari yang terlama.
 11. Semua transisi dicatat di `activity_logs` dan dikirim sebagai push notification.
-12. Nominal dan persentase snapshot ditampilkan di daftar/detail pembatalan panel admin & owner, serta pada kartu booking Android (`latest_change_request.refund_percentage` dan `refund_amount`). Setelah refund dikirim, `refund_reference` dan `refunded_at` juga tampil di detail booking Android.
+12. Nominal dan persentase snapshot ditampilkan di daftar/detail pembatalan panel admin, serta pada kartu booking Android (`latest_change_request.refund_percentage` dan `refund_amount`). Setelah refund dikirim, `refund_reference` dan `refunded_at` juga tampil di detail booking Android.
 13. Backfill aditif untuk data lama: baris `refunded` yang `refund_amount`-nya masih `NULL` diisi dari `bookings.total_price` dengan persentase 100% (perilaku lama = refund penuh). Tidak ada baris yang dihapus atau ditimpa bila snapshot sudah ada.
 
 **Perubahan tanggal (reschedule)** memakai tabel yang sama dengan alur berbeda:
@@ -908,7 +914,7 @@ Agregat memakai `GROUP BY` di database (bukan N+1) dan indeks pelaporan. Payload
 
 | Tabel | Isi |
 |---|---|
-| `users` | Akun traveller/admin/owner/manager/gate_staff, profil, role, `is_active`, `created_by`, Firebase UID. |
+| `users` | Akun traveller/admin/manager/gate_staff, profil, role, `is_active`, `created_by`, Firebase UID. |
 | `destinations` | Destinasi wisata, termasuk `category`. |
 | `tour_packages` | Paket wisata, tarif dewasa/anak/bayi (`price`, `child_price`, `infant_price`), kapasitas default (`max_people`), plus info hari-H: `meeting_point`, `visit_time`, `operator_name`, `operator_phone`. |
 | `bookings` | Booking, status, tanggal, jumlah orang (`people_count` + pembagian `adult_count`/`child_count`/`infant_count`), total harga, expiry. |
@@ -926,7 +932,8 @@ Agregat memakai `GROUP BY` di database (bukan N+1) dan indeks pelaporan. Payload
 | `refund_credits` | Kredit refund (voucher) per user: nominal, sisa, masa berlaku, status. |
 | `promo_codes` | Kode promo dan aturannya. |
 | `promo_redemptions` | Riwayat pemakaian promo. |
-| `destination_user` | Pivot penugasan owner ke destinasi. |
+| `destination_user` | Pivot penugasan lama (dipertahankan untuk kompatibilitas data). |
+| `user_regions` | Region yang ditugaskan ke gate staff; menentukan destinasi yang boleh ia pindai. |
 | `personal_access_tokens` | Token Sanctum. |
 | `cache`, `jobs` | Cache dan antrean Laravel. |
 
@@ -941,12 +948,12 @@ Agregat memakai `GROUP BY` di database (bukan N+1) dan indeks pelaporan. Payload
 | Change request | `pending`, `approved`, `rejected`, `cancelled` |
 | Tipe change request | `cancellation`, `reschedule` |
 | Refund | `not_applicable`, `pending`, `processing`, `refunded`, `failed` |
-| Role | `traveller`, `admin`, `owner`, `manager`, `gate_staff` |
+| Role | `traveller`, `admin`, `manager`, `gate_staff` |
 
 ### 13.3 Catatan migrasi
 
 - Semua migrasi bersifat **aditif**; tidak ada reset atau operasi destruktif yang diperlukan.
-- Migrasi terbaru mencakup refund, owner pivot, kategori destinasi, promo, expiry, dan indeks pelaporan. Tabel `users` ditambah kolom `is_active` (boolean, default true) dan `created_by` (nullable FK ke `users`) untuk jejak audit staf; tabel `bookings` ditambah `ticket_used_by` (nullable FK ke `users`) untuk mencatat siapa yang memindai tiket.
+- Migrasi terbaru mencakup refund, region gate staff, kategori destinasi, promo, expiry, dan indeks pelaporan. Tabel `users` ditambah kolom `is_active` (boolean, default true) dan `created_by` (nullable FK ke `users`) untuk jejak audit staf; tabel `bookings` ditambah `ticket_used_by` (nullable FK ke `users`) untuk mencatat siapa yang memindai tiket.
 - Indeks pelaporan: `bookings.payment_status+created_at`, `bookings.booking_status+created_at`, `bookings.tour_package_id+booking_date`, `payments.paid_at`, `booking_change_requests.refund_status+refunded_at`, `users.role+created_at`.
 
 ---
@@ -1066,8 +1073,8 @@ Parser menerima `screen` eksplisit sebagai prioritas (agar tipe baru bisa deep-l
 - Login Android memakai **Firebase ID token** yang diverifikasi backend (`FirebaseTokenVerifier`), lalu diterbitkan token **Sanctum**.
 - Endpoint traveller memakai `auth:sanctum`.
 - Panel admin memakai `auth` + `role:admin`.
-- Scanner memakai `auth` + `role:admin,owner`.
-- Portal owner memakai `role:owner,admin` dan query dibatasi ke pivot `destination_user`.
+- Scanner memakai `auth` + `permission:tickets.redeem`; gate staff dibatasi `user_regions`.
+- Portal manager memakai grup `/admin` dengan permission dari `config/permissions.php` (semua kecuali scan, moderasi ulasan, akun admin/manager, import/export master data); cakupannya seluruh destinasi. Gate staff dibatasi region lewat `user_regions`.
 - Kepemilikan booking/ulasan/tiket selalu dicek server-side (403/404).
 
 ### 15.2 Tiket
@@ -1145,7 +1152,7 @@ Test penting:
 | `SecurityFlowTest` | Otorisasi dan akses terlarang. |
 | `TicketLifecycleTest` | Penerbitan, verifikasi, redeem sekali pakai. |
 | `PromoCodeTest` | Validasi, kuota, batas per user, pelepasan. |
-| `OwnerAccessTest` | Batas akses owner ke destinasi sendiri. |
+| `OwnerAccessTest` | Matriks akses role (nama file warisan): manager mencakup semua destinasi, gate staff dibatasi region. |
 | `ManagerGateStaffAccessTest` | Matriks akses manager & gate_staff, isolasi destinasi, kelola staf oleh owner, akun nonaktif, payload scan gate_staff, dan seeder demo. |
 
 ### 16.2 Android
@@ -1335,7 +1342,7 @@ Load more).
 | [`docs/laporan-bedah-log-2026-11-10.md`](docs/laporan-bedah-log-2026-11-10.md) | Hasil bedah log, queue, preflight, dan build. |
 | [`docs/laporan-kebijakan-refund-2026-11-10.md`](docs/laporan-kebijakan-refund-2026-11-10.md) | Kebijakan refund H-3 (100%/50%) dan batas 3 pembatalan per tahun. |
 | [`docs/laporan-gelombang-2-2026-11-10.md`](docs/laporan-gelombang-2-2026-11-10.md) | Invoice PDF, e-ticket offline, dan kredit refund. |
-| [`docs/alur-ujung-ke-ujung.md`](docs/alur-ujung-ke-ujung.md) | Peta alur traveller, admin, owner, dan petugas gerbang. |
+| [`docs/alur-ujung-ke-ujung.md`](docs/alur-ujung-ke-ujung.md) | Peta alur traveller, admin, manager, dan petugas gerbang. |
 | [`docs/laporan-landing-dan-pencarian-2026-11-10.md`](docs/laporan-landing-dan-pencarian-2026-11-10.md) | Landing page publik, pencarian instan, dan tambahan destinasi. |
 | [`docs/laporan-halaman-login-2026-11-10.md`](docs/laporan-halaman-login-2026-11-10.md) | Halaman login admin bergaya website. |
 | [`docs/laporan-poles-web-2026-11-10.md`](docs/laporan-poles-web-2026-11-10.md) | Lampiran invoice, halaman error, ganti password, OG/sitemap, unduh aplikasi. |
@@ -1349,7 +1356,7 @@ Load more).
 |---|---|
 | Backend API | Selesai dan teruji. |
 | Panel admin | Selesai dan teruji. |
-| Portal owner | Selesai dan teruji. |
+| Panel manager + portal gate staff | Selesai dan teruji. |
 | Aplikasi Android | Selesai dan teruji unit test. |
 | Push + deep link | Terimplementasi dan teruji parser/payload; verifikasi perangkat tertunda. |
 | Refund bertingkat | Terimplementasi dan teruji; auto-refund nyata tertunda. |
