@@ -20,7 +20,7 @@
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div class="space-y-1">
             <h1 class="text-3xl font-black tracking-tight text-slate-900">Registered Travelers</h1>
-            <p class="text-slate-500">View and manage all user accounts across your travel platform.</p>
+            <p class="text-slate-500">Traveller accounts only — admin, manager, and gate staff are managed on their own pages.</p>
         </div>
     </div>
 

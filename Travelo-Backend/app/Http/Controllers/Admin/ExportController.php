@@ -36,13 +36,18 @@ class ExportController extends Controller
     }
 
     /**
-     * Export users to CSV/Excel/PDF
+     * Export travellers to CSV/Excel/PDF. Staff accounts belong to the staff
+     * exports, so they are left out — matching the admin traveller directory.
      */
     public function exportUsers(Request $request)
     {
         $format = $request->input('format', 'csv');
 
-        $users = User::with('bookings')->get();
+        $users = User::query()
+            ->where('role', User::ROLE_TRAVELLER)
+            ->with('bookings')
+            ->orderBy('created_at', 'desc')
+            ->get();
 
         $data = $this->exportService->usersToArray($users);
 
