@@ -59,6 +59,16 @@ interface ApiService {
         @Header("Authorization") token: String
     ): ApiResponse<Any>
 
+    // Irreversible account deletion. Removes the profile, bookings, payments,
+    // reviews, credits, uploaded documents and the Firebase sign-in itself, so
+    // the same email has to register again. The traveller's own email must be
+    // typed as confirmation.
+    @DELETE("api/account")
+    suspend fun deleteAccount(
+        @Header("Authorization") token: String,
+        @Body request: DeleteAccountRequest
+    ): ApiResponse<Any>
+
     // Destination Endpoints. The Authorization header is optional: the
     // backend returns `is_wishlisted` only when a valid Sanctum token is sent.
     @GET("api/destinations")

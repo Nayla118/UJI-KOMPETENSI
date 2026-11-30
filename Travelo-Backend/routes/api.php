@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvailabilityController;
 use App\Http\Controllers\Api\BookingChangeController;
@@ -80,6 +81,12 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         ->middleware('throttle:60,1');
     Route::delete('/auth/identity', [IdentityProfileController::class, 'destroy'])
         ->middleware('throttle:10,1');
+
+    // Self-service account deletion. Irreversible: bookings, payments, reviews,
+    // credits, documents and the Firebase account all go, so the email has to
+    // register again. Requires the traveller's own email as confirmation.
+    Route::delete('/account', [AccountController::class, 'destroy'])
+        ->middleware('throttle:5,1');
 
     // Promo preview. The booking endpoint revalidates the code, so this is
     // only a convenience for showing the discount before submitting.

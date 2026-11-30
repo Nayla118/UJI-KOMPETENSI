@@ -13,7 +13,7 @@ Jalankan dari root repo:
 cd Travelo-Backend
 composer audit                 # harus: No security vulnerability advisories found
 vendor/bin/pint --test         # harus: pass
-php artisan test               # harus: 523 passed / 2.714 assertion
+php artisan test               # harus: 540 passed / 2.788 assertion
 php artisan migrate --force
 php artisan optimize:clear
 ```
@@ -116,7 +116,7 @@ paling aman.
 | Kenapa ada kode cadangan? | Kamera bisa rusak atau layar mati. Kode cadangan tetap ditandatangani (`TRV-000125-571E`), jadi `TRV-000125` saja ditolak. |
 | Bagaimana mencegah tiket dipakai dua kali? | `UPDATE ... WHERE ticket_status = 'unused'` di dalam transaksi. Scan kedua tidak mengubah apa pun. |
 | Bagaimana otorisasi petugas? | Route → permission → policy; `TicketService` mengecek ulang destinasi. Gate staff hanya wilayahnya, manager tidak punya `tickets.redeem`. |
-| Apa bukti kualitasnya? | 523 test / 2.714 assertion (backend) + 187 test Android, `pint --test` bersih, CI menjalankan backend test + Android unit test. |
+| Apa bukti kualitasnya? | 540 test / 2.788 assertion (backend) + 191 test Android, `pint --test` bersih, CI menjalankan backend test + Android unit test. |
 | Bagaimana keamanan dependency? | `composer audit` bersih; framework sudah dinaikkan ke 12.72.0 untuk menutup CVE kritis. |
 | Apakah siap rilis? | CI ada, signing release disiapkan lewat `keystore.properties`, build release wajib URL HTTPS eksplisit. Yang belum: R8/minify dan uji perangkat nyata. |
 | Kenapa belum ada fitur X? | Sebutkan batasan yang memang terdokumentasi di README §14, bukan mengarang. |

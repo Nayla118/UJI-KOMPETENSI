@@ -4,10 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccountDeletionService;
 use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
+    public function __construct(
+        private readonly AccountDeletionService $deletion
+    ) {}
+
     /**
      * Display a listing of travellers.
      *
@@ -74,22 +79,32 @@ class UserController extends Controller
     }
 
     /**
-     * Remove the specified traveller.
+     * Remove the specified traveller and everything tied to it.
+     *
+     * This is a privacy-grade delete, not a status change: bookings, payments,
+     * reviews, credits, waitlists, documents and the Firebase account are all
+     * removed. It is refused for staff accounts, which belong to their own
+     * panels.
      */
     public function destroy(User $user)
     {
         $this->ensureTraveller($user);
 
-        // Check if user has bookings
-        if ($user->bookings()->count() > 0) {
+        if ($user->id === auth()->id()) {
             return redirect()->route('admin.users.index')
-                ->with('error', 'Cannot delete user with existing bookings');
+                ->with('error', 'You cannot delete your own account from here.');
         }
 
-        $user->delete();
+        $summary = $this->deletion->delete($user, 'admin');
 
         return redirect()->route('admin.users.index')
-            ->with('success', 'User deleted successfully');
+            ->with('success', sprintf(
+                'Account deleted. %d booking(s), %d review(s) and %d document(s) removed.%s',
+                $summary['bookings'],
+                $summary['reviews'],
+                $summary['documents'],
+                $summary['firebase'] ? '' : ' The Firebase sign-in could not be removed — delete it in the Firebase console.'
+            ));
     }
 
     /**

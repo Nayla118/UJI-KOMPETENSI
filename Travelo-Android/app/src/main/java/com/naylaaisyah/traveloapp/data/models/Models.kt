@@ -1018,3 +1018,12 @@ data class WishlistToggleData(
     @SerializedName("is_wishlisted")
     val isWishlisted: Boolean
 )
+
+/**
+ * Deletion confirmation. The backend rejects anything that does not match the
+ * signed-in account's email.
+ */
+data class DeleteAccountRequest(
+    @SerializedName("confirm_email")
+    val confirmEmail: String
+)

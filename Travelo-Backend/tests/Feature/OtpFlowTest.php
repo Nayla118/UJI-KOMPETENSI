@@ -215,4 +215,36 @@ class OtpFlowTest extends TestCase
         Mail::assertNothingSent();
         $this->assertDatabaseCount('login_otps', 0);
     }
+
+    /**
+     * A code nobody received must never stay valid.
+     */
+    public function test_a_failed_mail_send_removes_the_code_and_reports_an_error(): void
+    {
+        Mail::shouldReceive('to->send')->once()->andThrow(new \RuntimeException('brevo down'));
+
+        $this->mockVerifier($this->identity());
+
+        $this->postJson('/api/auth/otp/send', ['id_token' => 'valid-token'])
+            ->assertStatus(500)
+            ->assertJsonPath('success', false);
+
+        $this->assertDatabaseCount('login_otps', 0);
+    }
+
+    /**
+     * The email itself has to carry a usable 6-digit code and the lifetime,
+     * otherwise the traveller cannot complete the login.
+     */
+    public function test_the_otp_email_contains_the_code_and_its_lifetime(): void
+    {
+        $mail = new LoginOtpMail('482913', LoginOtp::TTL_MINUTES, 'https://travelo.test');
+
+        $rendered = $mail->render();
+
+        $this->assertStringContainsString('482913', $rendered);
+        $this->assertStringContainsString((string) LoginOtp::TTL_MINUTES, $rendered);
+
+        $this->assertSame(__('travelo.otp.subject', ['app' => config('app.name')]), $mail->envelope()->subject);
+    }
 }

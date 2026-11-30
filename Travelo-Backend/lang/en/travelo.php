@@ -105,4 +105,9 @@ return [
             'closing' => 'If the refund has not appeared after 7 business days, reply to this email with your booking reference.',
         ],
     ],
+
+    'account' => [
+        'confirm_email_mismatch' => 'Type your account email exactly to confirm deletion.',
+        'deleted' => 'Your account has been deleted. To use the same email again, register a new account.',
+    ],
 ];

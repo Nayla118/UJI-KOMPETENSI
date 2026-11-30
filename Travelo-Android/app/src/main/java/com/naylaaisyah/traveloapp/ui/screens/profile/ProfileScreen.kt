@@ -144,6 +144,7 @@ fun ProfileScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
     var showDeleteSavedIdentityConfirm by rememberSaveable { mutableStateOf(false) }
+    var showDeleteAccountConfirm by rememberSaveable { mutableStateOf(false) }
     var showPrivacySheet by rememberSaveable { mutableStateOf(false) }
     var showHelpSheet by rememberSaveable { mutableStateOf(false) }
     var showAboutDialog by rememberSaveable { mutableStateOf(false) }
@@ -446,6 +447,27 @@ fun ProfileScreen(
         )
     }
 
+    if (showDeleteAccountConfirm) {
+        DeleteAccountDialog(
+            email = uiState.userEmail.orEmpty(),
+            isDeleting = uiState.isDeletingAccount,
+            error = uiState.accountDeletionError,
+            onDismiss = {
+                if (!uiState.isDeletingAccount) {
+                    showDeleteAccountConfirm = false
+                    viewModel.clearAccountDeletionError()
+                }
+            },
+            onConfirm = { typedEmail ->
+                viewModel.deleteAccount(typedEmail) {
+                    showDeleteAccountConfirm = false
+                    authViewModel.logout()
+                    onLogout()
+                }
+            }
+        )
+    }
+
     if (showDeleteSavedIdentityConfirm) {
         DeleteSavedIdentityDialog(
             onDismiss = { showDeleteSavedIdentityConfirm = false },
@@ -464,6 +486,11 @@ fun ProfileScreen(
                 showPrivacySheet = false
                 viewModel.clearSavedIdentityDeleteError()
                 showDeleteSavedIdentityConfirm = true
+            },
+            onDeleteAccount = {
+                showPrivacySheet = false
+                viewModel.clearAccountDeletionError()
+                showDeleteAccountConfirm = true
             }
         )
     }
@@ -1076,6 +1103,81 @@ private fun SavedIdentityCard(
             leadingIcon = Icons.Outlined.Delete
         )
     }
+}
+
+/**
+ * Typed-email confirmation for permanent account deletion. Nothing is sent
+ * until the typed address matches the signed-in account.
+ */
+@Composable
+private fun DeleteAccountDialog(
+    email: String,
+    isDeleting: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var typed by rememberSaveable { mutableStateOf("") }
+    val matches = AccountDeletionConfirmation.matches(email, typed)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceWhite,
+        shape = CardShape,
+        title = {
+            Text(
+                text = "Delete your account?",
+                style = MaterialTheme.typography.titleLarge,
+                color = PlumInk
+            )
+        },
+        text = {
+            Column {
+                Text(
+                    text = "This cannot be undone. Your profile, bookings, payments, reviews, travel credit and uploaded documents are deleted, and your email can no longer sign in.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PlumMuted
+                )
+                Spacer(Modifier.height(TraveloSpacing.sm))
+                Text(
+                    text = "Type $email to confirm.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PlumInk
+                )
+                Spacer(Modifier.height(TraveloSpacing.sm))
+                TraveloTextField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    label = "Your email",
+                    isError = error != null,
+                    supportingText = error,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    enabled = !isDeleting
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(typed.trim()) },
+                enabled = matches && !isDeleting
+            ) {
+                Text(
+                    text = if (isDeleting) "Deleting…" else "Delete account",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (matches && !isDeleting) DangerDeep else PlumMuted
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isDeleting) {
+                Text(
+                    text = "Cancel",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PlumInk
+                )
+            }
+        }
+    )
 }
 
 @Composable

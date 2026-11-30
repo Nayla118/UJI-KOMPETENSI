@@ -85,9 +85,19 @@
                             {{ $user->created_at->format('M d, Y') }}
                         </td>
                         <td class="px-6 py-4 text-right">
-                            <a href="{{ route('admin.users.show', $user->id) }}" class="text-slate-400 hover:text-primary transition-colors inline-block">
-                                <span class="material-symbols-outlined">more_vert</span>
-                            </a>
+                            <div class="flex items-center justify-end gap-1">
+                                <a href="{{ route('admin.users.show', $user->id) }}" class="text-slate-400 hover:text-primary transition-colors inline-block" title="Lihat detail">
+                                    <span class="material-symbols-outlined">visibility</span>
+                                </a>
+                                <form method="POST" action="{{ route('admin.users.destroy', $user->id) }}"
+                                      onsubmit="return confirm('Hapus akun {{ $user->name }} secara permanen?\n\nSemua data ikut terhapus: booking, pembayaran, ulasan, kredit, dan dokumen identitas. Email {{ $user->email }} harus registrasi ulang untuk dipakai lagi.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-slate-400 hover:text-red-600 transition-colors" title="Hapus akun">
+                                        <span class="material-symbols-outlined">delete</span>
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     @empty

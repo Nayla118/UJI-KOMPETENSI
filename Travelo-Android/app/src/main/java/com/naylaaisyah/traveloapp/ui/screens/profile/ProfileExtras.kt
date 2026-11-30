@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -405,7 +407,8 @@ private fun ProfileTripTone.toStatusTone(): TraveloStatusTone = when (this) {
 internal fun PrivacyDataSheet(
     savedIdentity: SavedIdentity?,
     onDismiss: () -> Unit,
-    onDeleteIdentity: () -> Unit
+    onDeleteIdentity: () -> Unit,
+    onDeleteAccount: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -473,6 +476,22 @@ internal fun PrivacyDataSheet(
                     leadingIcon = Icons.Outlined.Delete
                 )
             }
+
+            Spacer(Modifier.height(TraveloSpacing.lg))
+
+            ProfileInfoBlock(
+                icon = Icons.Outlined.Warning,
+                title = "Delete account",
+                body = "Removes your profile, bookings, payments, reviews, travel credit and uploaded documents for good. Your email can no longer sign in — you would have to register again."
+            )
+
+            Spacer(Modifier.height(TraveloSpacing.sm))
+            TraveloButton(
+                text = "Delete my account",
+                onClick = onDeleteAccount,
+                variant = TraveloButtonVariant.Secondary,
+                leadingIcon = Icons.Outlined.DeleteForever
+            )
 
             Spacer(Modifier.height(TraveloSpacing.xs))
 

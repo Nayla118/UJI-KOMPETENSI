@@ -973,6 +973,30 @@ class TraveloRepository @Inject constructor(
         }
     }
 
+    /**
+     * Irreversible: the server deletes the account, its bookings, payments,
+     * reviews, credits, private documents and the Firebase sign-in. The email
+     * must then register again from scratch.
+     */
+    suspend fun deleteAccount(token: String, confirmEmail: String): Resource<Unit> {
+        return try {
+            val response = apiService.deleteAccount(
+                "Bearer $token",
+                com.naylaaisyah.traveloapp.data.models.DeleteAccountRequest(confirmEmail)
+            )
+            if (response.success) {
+                Resource.Success(Unit)
+            } else {
+                val message = response.message.ifBlank {
+                    "Couldn't delete your account. Please try again."
+                }
+                Resource.Error(Exception(message), message)
+            }
+        } catch (e: Exception) {
+            Resource.Error(e, readableError(e, "Couldn't delete your account. Please try again."))
+        }
+    }
+
     suspend fun uploadProfilePhoto(
         token: String,
         fileName: String,

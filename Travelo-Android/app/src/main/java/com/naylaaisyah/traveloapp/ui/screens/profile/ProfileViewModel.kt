@@ -51,7 +51,9 @@ data class ProfileUiState(
     val hasLoadedSavedIdentity: Boolean = false,
     val savedIdentityError: String? = null,
     val isDeletingSavedIdentity: Boolean = false,
-    val savedIdentityDeleteError: String? = null
+    val savedIdentityDeleteError: String? = null,
+    val isDeletingAccount: Boolean = false,
+    val accountDeletionError: String? = null
 )
 
 /**
@@ -265,6 +267,55 @@ class ProfileViewModel @Inject constructor(
 
     fun clearSavedIdentityDeleteError() {
         _uiState.update { it.copy(savedIdentityDeleteError = null) }
+    }
+
+    /**
+     * Deletes the account for good. On success the local session is cleared so
+     * the app cannot keep using a token whose user no longer exists; the caller
+     * then navigates back to sign-in, where registering again is the only way
+     * back in with this email.
+     */
+    fun deleteAccount(confirmEmail: String, onDeleted: () -> Unit) {
+        if (_uiState.value.isDeletingAccount) return
+
+        val token = sessionManager.authToken
+        if (token.isNullOrBlank()) {
+            _uiState.update {
+                it.copy(accountDeletionError = "Your session has expired. Please sign in again.")
+            }
+            return
+        }
+
+        _uiState.update {
+            it.copy(isDeletingAccount = true, accountDeletionError = null)
+        }
+
+        viewModelScope.launch {
+            when (val result = repository.deleteAccount(token, confirmEmail)) {
+                is Resource.Success -> {
+                    sessionManager.clearSession()
+                    _uiState.update {
+                        it.copy(isDeletingAccount = false, accountDeletionError = null)
+                    }
+                    onDeleted()
+                }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isDeletingAccount = false,
+                            accountDeletionError = result.message.ifBlank {
+                                "Couldn't delete your account. Please try again."
+                            }
+                        )
+                    }
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    fun clearAccountDeletionError() {
+        _uiState.update { it.copy(accountDeletionError = null) }
     }
 
     fun openEdit() {

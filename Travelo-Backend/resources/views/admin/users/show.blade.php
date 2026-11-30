@@ -13,6 +13,14 @@
             <a href="{{ route('admin.users.edit', $user->id) }}" class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600">
                 <i class="fas fa-edit mr-2"></i>Edit
             </a>
+            <form method="POST" action="{{ route('admin.users.destroy', $user->id) }}"
+                  onsubmit="return confirm('Hapus akun {{ $user->name }} secara permanen?\n\nSemua data ikut terhapus: {{ $user->bookings->count() }} booking beserta pembayarannya, ulasan, kredit, dan dokumen identitas. Email {{ $user->email }} harus registrasi ulang.')">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                    <i class="fas fa-trash mr-2"></i>Hapus akun
+                </button>
+            </form>
         </div>
     </div>
 

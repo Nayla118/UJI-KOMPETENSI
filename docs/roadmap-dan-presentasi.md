@@ -26,7 +26,7 @@ dan waitlist yang dihitung server.
 
 | Metrik | Nilai |
 |---|---|
-| Test backend | **523 lulus / 2.714 assertions** |
+| Test backend | **540 lulus / 2.788 assertions** |
 | Test Android | **187** |
 | Destinasi / paket | **30 / 41** |
 | Perintah terjadwal | 6 |
@@ -50,6 +50,8 @@ Fokus: alur inti bisa dipakai ujung-ke-ujung.
 - Reschedule dengan validasi kapasitas; waitlist tanggal penuh.
 - Ulasan terverifikasi, dokumen pengunjung + verifikasi, email transaksional,
   invoice PDF, kalender `.ics`, halaman legal.
+- Hapus akun mandiri (dari app maupun panel admin): profil, booking, pembayaran,
+  ulasan, kredit, dokumen privat, dan akun Firebase ikut terhapus.
 - Landing page publik, login panel, halaman error, sitemap, ganti password.
 
 **Kriteria selesai:** semua alur di atas tertutup test otomatis dan lulus
@@ -147,8 +149,8 @@ Tujuan: siap volume besar dan audit.
 > publik."
 
 > **Slide 6 — Bukti kualitas**
-> "Kualitas bukan klaim. Saat ini ada **523 tes backend dengan 2.714 assertion**
-> dan **187 tes Android**. Kami juga punya perintah preflight yang memeriksa
+> "Kualitas bukan klaim. Saat ini ada **540 tes backend dengan 2.788 assertion**
+> dan **191 tes Android**. Kami juga punya perintah preflight yang memeriksa
 > dua belas hal sebelum rilis: environment, HTTPS, queue, Firebase, Midtrans,
 > scheduler, dan lainnya. Hasil terakhir: sepuluh lolos, dua peringatan, nol
 > gagal — dan dua peringatan itu memang hal yang butuh keputusan pemilik,

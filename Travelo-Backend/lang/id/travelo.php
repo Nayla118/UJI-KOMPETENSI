@@ -105,4 +105,9 @@ return [
             'closing' => 'Jika refund belum masuk setelah 7 hari kerja, balas email ini dengan kode booking kamu.',
         ],
     ],
+
+    'account' => [
+        'confirm_email_mismatch' => 'Tulis email akun kamu dengan tepat untuk mengonfirmasi penghapusan.',
+        'deleted' => 'Akun kamu sudah dihapus. Untuk memakai email yang sama, silakan registrasi ulang.',
+    ],
 ];
