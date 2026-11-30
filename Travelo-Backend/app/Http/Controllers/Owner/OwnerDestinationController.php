@@ -91,6 +91,11 @@ class OwnerDestinationController extends Controller
             'is_popular' => ['boolean'],
         ]);
 
+        // Foto yang sudah diunggah tidak boleh terhapus hanya karena kolom URL dibiarkan kosong.
+        if (empty($validated['image'] ?? null)) {
+            unset($validated['image']);
+        }
+
         $destination->update($validated);
 
         return redirect()->route('owner.destinations.index')

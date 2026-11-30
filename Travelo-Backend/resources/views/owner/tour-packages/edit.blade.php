@@ -54,7 +54,7 @@
             <div class="space-y-4">
                 @if($tourPackage->image)
                 <div class="rounded-xl overflow-hidden border border-slate-200">
-                    <img src="{{ $tourPackage->image }}" alt="{{ $tourPackage->title }}" class="w-full h-48 object-cover">
+                    <img src="{{ $tourPackage->imageUrl }}" alt="{{ $tourPackage->title }}" class="w-full h-48 object-cover">
                 </div>
                 <label class="inline-flex items-center gap-2 text-sm text-red-600">
                     <input type="checkbox" name="remove_cover" value="1" class="rounded border-red-300">

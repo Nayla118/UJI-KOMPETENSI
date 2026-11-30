@@ -76,15 +76,15 @@ class StaffController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'regions' => ['required', 'array', 'min:1'],
             'regions.*' => ['string', Rule::in($availableRegions)],
+            // Password diisi langsung oleh admin/manager yang membuat akun.
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
-
-        $tempPassword = Str::random(16);
 
         $staff = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
-            'password' => Hash::make($tempPassword),
+            'password' => Hash::make($validated['password']),
             'role' => User::ROLE_GATE_STAFF,
             'is_active' => true,
             'created_by' => $actor->id,
@@ -111,14 +111,12 @@ class StaffController extends Controller
                 'role' => $staff->role,
                 'regions' => $validated['regions'],
                 'created_by' => $actor->id,
-                'temp_password_shown' => true,
+                'password_set_by_creator' => true,
             ]
         );
 
         return redirect()->route('admin.staff.index')
-            ->with('success', 'Staf berhasil dibuat. Password sementara ditampilkan sekali.')
-            ->with('temp_password', $tempPassword)
-            ->with('temp_password_staff', $staff->name);
+            ->with('success', 'Staf berhasil dibuat. Staf bisa langsung masuk memakai password yang Anda isi.');
     }
 
     public function edit(Request $request, User $staff): View

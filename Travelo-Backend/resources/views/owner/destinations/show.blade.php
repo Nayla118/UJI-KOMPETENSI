@@ -42,7 +42,7 @@
             <div class="space-y-4">
                 @foreach($destination->tourPackages as $pkg)
                     <div class="flex items-center gap-4 p-4 border border-slate-100 rounded-xl">
-                        <img src="{{ $pkg->image ?? '/images/logos/travelo-logo-192.png' }}" class="w-20 h-20 object-cover rounded-lg">
+                        <img src="{{ $pkg->imageUrl ?? '/images/logos/travelo-logo-192.png' }}" alt="{{ $pkg->title }}" class="w-20 h-20 object-cover rounded-lg">
                         <div class="flex-1">
                             <p class="font-semibold text-ink">{{ $pkg->title }}</p>
                             <p class="text-sm text-slate-500">{{ $pkg->duration_days }} hari · Maks {{ $pkg->max_people }} orang</p>

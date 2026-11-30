@@ -6,7 +6,7 @@
 <header class="bg-white sticky top-0 z-20 border-b border-slate-200 px-8 py-4">
     <div class="max-w-4xl mx-auto">
         <h2 class="text-2xl font-bold tracking-tight">Tambah Staf Gate</h2>
-        <p class="text-sm text-slate-500">Buat akun gate staff dan tetapkan daerah cakupan. Password sementara dibuat otomatis.</p>
+        <p class="text-sm text-slate-500">Buat akun gate staff, isi password-nya sendiri, lalu tetapkan daerah cakupan.</p>
     </div>
 </header>
 
@@ -38,6 +38,21 @@
                 <div>
                     <label class="block text-sm font-medium text-slate-600 mb-2">Telepon (opsional)</label>
                     <input type="tel" name="phone" value="{{ old('phone') }}" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-transparent" />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-2">Password</label>
+                    <input type="password" name="password" required minlength="8" autocomplete="new-password"
+                        value=""
+                        class="w-full rounded-xl border px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-transparent @error('password') border-red-300 @else border-slate-200 @enderror" />
+                    <p class="mt-1 text-xs text-slate-500">Minimal 8 karakter. Berikan password ini ke staf setelah akun dibuat.</p>
+                    @error('password')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-2">Ulangi Password</label>
+                    <input type="password" name="password_confirmation" required minlength="8" autocomplete="new-password"
+                        value=""
+                        class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-transparent" />
+                    @error('password_confirmation')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-slate-600 mb-2">Daerah Cakupan</label>

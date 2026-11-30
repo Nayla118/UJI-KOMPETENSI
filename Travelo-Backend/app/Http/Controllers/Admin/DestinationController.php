@@ -116,6 +116,8 @@ class DestinationController extends Controller
             $destination->update($validated);
         } else {
             // Only update non-image fields if no new image
+            // Jangan kosongkan cover hanya karena tidak ada file baru yang diunggah.
+            unset($validated['image']);
             $validated['region'] = filled($validated['region'] ?? null)
                 ? $validated['region']
                 : ($destination->region ?: $validated['city']);

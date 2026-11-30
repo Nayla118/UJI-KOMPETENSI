@@ -290,7 +290,7 @@
                 <h3 class="text-lg font-semibold text-gray-800 mb-4">Destination</h3>
                 <a href="{{ route('admin.destinations.show', $tourPackage->destination->id) }}" class="flex items-center gap-4 p-3 border border-gray-100 rounded-lg hover:bg-slate-50 transition-colors">
                     @if($tourPackage->destination->image)
-                    <div class="w-12 h-12 bg-cover bg-center rounded-lg shrink-0" style="background-image: url('{{ asset('storage/' . $tourPackage->destination->image) }}')"></div>
+                    <div class="w-12 h-12 bg-cover bg-center rounded-lg shrink-0" style="background-image: url('{{ $tourPackage->destination->imageUrl }}')"></div>
                     @else
                     <div class="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center shrink-0">
                         <svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

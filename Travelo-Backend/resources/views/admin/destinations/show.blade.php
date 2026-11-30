@@ -91,7 +91,7 @@
                     @foreach($destination->tourPackages as $package)
                     <a href="{{ route('admin.tour-packages.show', $package->id) }}" class="flex items-center gap-4 p-4 border border-gray-100 rounded-lg hover:bg-slate-50 transition-colors">
                         @if($package->image)
-                        <div class="w-16 h-16 bg-cover bg-center rounded-lg shrink-0" style="background-image: url('{{ asset('storage/' . $package->image) }}')"></div>
+                        <div class="w-16 h-16 bg-cover bg-center rounded-lg shrink-0" style="background-image: url('{{ $package->imageUrl }}')"></div>
                         @else
                         <div class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center shrink-0">
                             <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
