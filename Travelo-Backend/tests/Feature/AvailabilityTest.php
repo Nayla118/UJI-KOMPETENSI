@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AvailabilityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\FakesSnapGateway;
 use Tests\TestCase;
 
 /**
@@ -19,6 +20,7 @@ use Tests\TestCase;
  */
 class AvailabilityTest extends TestCase
 {
+    use FakesSnapGateway;
     use RefreshDatabase;
 
     private User $user;
@@ -197,6 +199,7 @@ class AvailabilityTest extends TestCase
 
     public function test_booking_within_capacity_is_created(): void
     {
+        $this->fakeSnapToken();
         Sanctum::actingAs($this->user);
 
         $this->postJson('/api/bookings', [

@@ -10,6 +10,7 @@ use App\Models\WaitlistEntry;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\FakesSnapGateway;
 use Tests\TestCase;
 
 /**
@@ -19,6 +20,7 @@ use Tests\TestCase;
  */
 class WaitlistTest extends TestCase
 {
+    use FakesSnapGateway;
     use RefreshDatabase;
 
     private User $user;
@@ -191,6 +193,7 @@ class WaitlistTest extends TestCase
     public function test_booking_the_date_converts_the_entry(): void
     {
         $this->fillDate();
+        $this->fakeSnapToken();
         Sanctum::actingAs($this->user);
 
         $entry = WaitlistEntry::create([

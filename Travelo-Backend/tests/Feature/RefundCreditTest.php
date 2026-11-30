@@ -13,6 +13,7 @@ use App\Services\BookingChangeService;
 use App\Services\RefundCreditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\FakesSnapGateway;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,7 @@ use Tests\TestCase;
  */
 class RefundCreditTest extends TestCase
 {
+    use FakesSnapGateway;
     use RefreshDatabase;
 
     private User $user;
@@ -142,6 +144,7 @@ class RefundCreditTest extends TestCase
     {
         $this->creditFor(300000);
 
+        $this->fakeSnapToken();
         Sanctum::actingAs($this->user);
 
         $this->postJson('/api/bookings', [
@@ -163,6 +166,7 @@ class RefundCreditTest extends TestCase
     {
         $this->creditFor(800000);
 
+        $this->fakeSnapToken();
         Sanctum::actingAs($this->user);
 
         $this->postJson('/api/bookings', [
@@ -202,6 +206,7 @@ class RefundCreditTest extends TestCase
     {
         $this->creditFor(500000);
 
+        $this->fakeSnapToken();
         Sanctum::actingAs($this->user);
 
         $this->postJson('/api/bookings', [
@@ -250,6 +255,7 @@ class RefundCreditTest extends TestCase
     {
         $this->creditFor(1000000);
 
+        $this->fakeSnapToken();
         Sanctum::actingAs($this->user);
 
         $this->postJson('/api/bookings', [

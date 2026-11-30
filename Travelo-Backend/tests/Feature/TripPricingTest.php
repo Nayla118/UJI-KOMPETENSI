@@ -12,6 +12,7 @@ use App\Services\PromoService;
 use App\Services\TripPricingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\FakesSnapGateway;
 use Tests\TestCase;
 
 /**
@@ -21,6 +22,7 @@ use Tests\TestCase;
  */
 class TripPricingTest extends TestCase
 {
+    use FakesSnapGateway;
     use RefreshDatabase;
 
     private User $user;
@@ -63,6 +65,8 @@ class TripPricingTest extends TestCase
 
     private function book(array $payload)
     {
+        // A successful booking asks Snap for a token; keep it off the network.
+        $this->fakeSnapToken();
         Sanctum::actingAs($this->user);
 
         return $this->postJson('/api/bookings', array_merge([
