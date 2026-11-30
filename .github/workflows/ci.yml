@@ -35,6 +35,7 @@ jobs:
         with:
           node-version: '20'
           cache: npm
+          cache-dependency-path: Travelo-Backend/package-lock.json
 
       # The web views use @vite, so a manifest must exist or every page that
       # renders them fails with ViteManifestNotFoundException.
@@ -42,7 +43,6 @@ jobs:
         run: |
           npm ci
           npm run build
-
       - name: Prepare environment
         run: |
           cp .env.example .env
@@ -70,12 +70,19 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      # sdkmanager no longer ships a package literally called "tools"; naming
-      # it explicitly made the action fail before a single test ran.
+      # The runner image already ships an Android SDK. android-actions/setup-android
+      # failed here because sdkmanager no longer publishes a "tools" package and
+      # its license prompt has no tty, so the SDK is prepared directly instead.
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SM" || SM="$SDK/cmdline-tools/16.0/bin/sdkmanager"
+          test -x "$SM" || { echo "sdkmanager not found under $SDK"; exit 1; }
+          yes | "$SM" --licenses > /dev/null 2>&1 || true
+          "$SM" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       # app/google-services.json is git-ignored on purpose (it contains project
       # identifiers). The google-services Gradle plugin only needs a well-formed
       # file to generate resources, so CI uses a fixed placeholder. Never put a
