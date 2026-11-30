@@ -26,11 +26,11 @@ dan waitlist yang dihitung server.
 
 | Metrik | Nilai |
 |---|---|
-| Test backend | **521 lulus / 2.703 assertions** |
+| Test backend | **523 lulus / 2.714 assertions** |
 | Test Android | **187** |
 | Destinasi / paket | **30 / 41** |
 | Perintah terjadwal | 6 |
-| Preflight rilis | 9 OK · 3 WARN · 0 FAIL |
+| Preflight rilis | 10 OK · 2 WARN · 0 FAIL |
 
 ---
 
@@ -59,14 +59,17 @@ preflight.
 
 Tujuan: aplikasi aman dipakai orang luar, bukan hanya demo.
 
-| Pekerjaan | Alasan | Ukuran berhasil |
-|---|---|---|
-| Uji di perangkat nyata (booking → bayar → scan) | Membuktikan UI, bukan hanya compile | 5 alur lulus di HP |
-| Verifikasi QR di PDF | Tiket cetak harus bisa dipindai | QR terlihat & terbaca |
-| Aktifkan QRIS di dashboard Midtrans | Metode bayar paling populer | QRIS muncul di Snap |
-| Isi identitas legal + domain HTTPS | Halaman syarat/privasi masih draft | `release-check` tanpa WARN legal |
-| `composer update` patch keamanan | 5 advisory Symfony | `composer audit` bersih |
-| Push repo + jalankan CI | 521 tes belum pernah jalan di GitHub | CI hijau |
+| Pekerjaan | Alasan | Ukuran berhasil | Status |
+|---|---|---|---|
+| Uji di perangkat nyata (booking → bayar → scan) | Membuktikan UI, bukan hanya compile | 5 alur lulus di HP | belum |
+| Verifikasi QR di PDF | Tiket cetak harus bisa dipindai | QR terlihat & terbaca | **selesai** — QR ter-decode dari PDF hasil render, token identik |
+| Aktifkan QRIS di dashboard Midtrans | Metode bayar paling populer | QRIS muncul di Snap | belum (dashboard, bukan kode) |
+| Isi identitas legal + domain HTTPS | Halaman syarat/privasi masih draft | `release-check` tanpa WARN legal | **selesai** untuk identitas; domain tetap WARN |
+| `composer update` patch keamanan | 5 advisory Symfony | `composer audit` bersih | **selesai** — audit bersih |
+| Push repo + jalankan CI | 523 tes belum pernah jalan di GitHub | CI hijau | **selesai** — backend + Android hijau |
+
+**Sisa Fase 1:** uji di perangkat fisik, QRIS di dashboard Midtrans, dan domain
+HTTPS permanen (dua terakhir butuh keputusan/kredensial pemilik).
 
 **Risiko:** kredensial pihak ketiga (Midtrans/domain) di luar kendali kode.
 
@@ -144,16 +147,16 @@ Tujuan: siap volume besar dan audit.
 > publik."
 
 > **Slide 6 — Bukti kualitas**
-> "Kualitas bukan klaim. Saat ini ada **521 tes backend dengan 2.703 assertion**
+> "Kualitas bukan klaim. Saat ini ada **523 tes backend dengan 2.714 assertion**
 > dan **187 tes Android**. Kami juga punya perintah preflight yang memeriksa
 > dua belas hal sebelum rilis: environment, HTTPS, queue, Firebase, Midtrans,
-> scheduler, dan lainnya. Hasil terakhir: sembilan lolos, tiga peringatan, nol
-> gagal — dan tiga peringatan itu memang hal yang butuh keputusan pemilik,
-> seperti domain dan identitas badan usaha."
+> scheduler, dan lainnya. Hasil terakhir: sepuluh lolos, dua peringatan, nol
+> gagal — dan dua peringatan itu memang hal yang butuh keputusan pemilik,
+> seperti domain permanen dan mode produksi."
 
 > **Slide 7 — Batasan (jujur)**
-> "Yang belum: uji di perangkat fisik, verifikasi tampilan QR di PDF, QRIS di
-> dashboard Midtrans, dan review hukum untuk halaman syarat. Saya sengaja
+> "Yang belum: uji di perangkat fisik, QRIS di dashboard Midtrans, dan review
+> hukum untuk halaman syarat. Saya sengaja
 > menyebutkan ini karena presentasi yang baik bukan yang mengaku sempurna,
 > tapi yang tahu di mana batasnya."
 
