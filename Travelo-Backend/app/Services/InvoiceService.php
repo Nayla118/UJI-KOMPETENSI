@@ -121,21 +121,24 @@ class InvoiceService
      * The e-ticket QR is embedded as inline SVG so a screenshot of the invoice
      * can be scanned at the gate without opening the app.
      */
-    public function renderHtml(Booking $booking): string
+    public function renderHtml(Booking $booking, bool $rasterQr = false): string
     {
         return view('invoices.booking', [
             'invoice' => $this->forBooking($booking),
-            'ticket' => $this->ticketFor($booking),
+            'ticket' => $this->ticketFor($booking, $rasterQr),
         ])->render();
     }
 
     /**
      * Real PDF for email attachments and printing. Dompdf renders the same
      * HTML template, so the printed and downloaded documents never diverge.
+     *
+     * The QR is passed as a PNG here: dompdf's SVG renderer cannot draw the
+     * even-odd path Bacon produces, which left the printed ticket unscannable.
      */
     public function renderPdf(Booking $booking): string
     {
-        return Pdf::loadHTML($this->renderHtml($booking))
+        return Pdf::loadHTML($this->renderHtml($booking, rasterQr: true))
             ->setPaper('a4')
             ->setOption('isRemoteEnabled', false)
             ->output();
@@ -166,10 +169,11 @@ class InvoiceService
      *     version: int,
      *     token: ?string,
      *     qr_svg: ?string,
+     *     qr_image: ?string,
      *     used_at: ?string
      * }
      */
-    private function ticketFor(Booking $booking): array
+    private function ticketFor(Booking $booking, bool $rasterQr = false): array
     {
         $reference = $this->tickets->reference($booking);
         $usageStatus = $booking->ticket_usage_status;
@@ -183,6 +187,7 @@ class InvoiceService
             'version' => $version,
             'token' => null,
             'qr_svg' => null,
+            'qr_image' => null,
             'used_at' => $booking->ticket_used_at?->toIso8601String(),
         ];
 
@@ -203,13 +208,19 @@ class InvoiceService
 
         $token = $this->tickets->issue($booking)['token'];
 
+        // PDF first: prefer the raster QR the PDF renderer can actually draw.
+        $qrImage = $rasterQr ? $this->ticketQr->pngDataUri($token) : null;
+
         // The XML declaration is only valid at the start of a document; this
         // SVG is inlined into HTML, so drop it.
-        $qrSvg = preg_replace('/^<\?xml[^>]*\?>\s*/', '', $this->ticketQr->svg($token));
+        $qrSvg = $qrImage === null
+            ? preg_replace('/^<\?xml[^>]*\?>\s*/', '', $this->ticketQr->svg($token))
+            : null;
 
         return array_merge($block, [
             'token' => $token,
             'qr_svg' => $qrSvg,
+            'qr_image' => $qrImage,
         ]);
     }
 

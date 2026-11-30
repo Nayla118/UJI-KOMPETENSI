@@ -52,3 +52,6 @@ ngrok.yml
 .vscode/
 .DS_Store
 Thumbs.db
+
+# local run logs
+.logs/

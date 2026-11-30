@@ -393,6 +393,44 @@ class InvoiceTest extends TestCase
         $this->assertStringContainsString('<svg', $first);
     }
 
+    public function test_ticket_qr_png_data_uri_is_a_real_square_png(): void
+    {
+        $uri = app(TicketQrService::class)->pngDataUri('token-one');
+
+        $this->assertNotNull($uri, 'GD is required to rasterise the ticket QR');
+        $this->assertStringStartsWith('data:image/png;base64,', $uri);
+
+        $png = base64_decode(substr($uri, strlen('data:image/png;base64,')), true);
+
+        $this->assertIsString($png);
+        $this->assertStringStartsWith("\x89PNG\r\n\x1a\n", $png);
+
+        [$width, $height] = array_slice(getimagesizefromstring($png), 0, 2);
+
+        $this->assertSame($width, $height);
+        $this->assertGreaterThanOrEqual(200, $width);
+    }
+
+    /**
+     * Dompdf cannot draw Bacon's even-odd SVG path, so the PDF variant must
+     * ship a raster QR instead of an empty white square.
+     */
+    public function test_pdf_variant_embeds_the_qr_as_a_png_not_an_svg(): void
+    {
+        $service = app(InvoiceService::class);
+
+        $forPdf = $service->renderHtml($this->paidBooking, rasterQr: true);
+
+        $this->assertStringContainsString('data:image/png;base64,', $forPdf);
+        $this->assertStringNotContainsString('<svg', $forPdf);
+
+        // The browser/print view keeps the crisp vector version.
+        $forBrowser = $service->renderHtml($this->paidBooking);
+
+        $this->assertStringContainsString('<svg', $forBrowser);
+        $this->assertStringNotContainsString('data:image/png;base64,', $forBrowser);
+    }
+
     public function test_invoice_download_is_throttled(): void
     {
         $this->actingAs($this->traveller, 'sanctum');

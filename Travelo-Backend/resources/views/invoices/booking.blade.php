@@ -25,7 +25,7 @@
     };
 
     $ticketState = $ticket['state'];
-    $isReady = $ticket['qr_svg'] !== null;
+    $isReady = $ticket['qr_svg'] !== null || ! empty($ticket['qr_image']);
     $ticketHeading = in_array($ticketState, ['pending_confirmation', 'cancelled'], true)
         ? 'Status tiket'
         : 'E-Tiket / QR Check-in';
@@ -360,10 +360,14 @@
             box-shadow: 0 8px 18px -14px rgba(80, 45, 60, 0.5);
             line-height: 0;
         }
-        .qr svg {
+        .qr svg,
+        .qr img {
             display: block;
             width: 196px;
             height: 196px;
+        }
+
+        .qr svg {
             shape-rendering: crispEdges;
         }
         .fallback-label {
@@ -685,7 +689,7 @@
             .brand { font-size: 26px; }
             .pass { gap: 20px; padding: 16px 32px 18px; }
             .qr { padding: 7px; }
-            .qr svg { width: 170px; height: 170px; }
+            .qr svg, .qr img { width: 170px; height: 170px; }
             .stamp { width: 170px; height: 170px; }
             .pass-date { margin-top: 9px; }
             .pass-date strong { font-size: 30px; }
@@ -717,7 +721,7 @@
                 padding: 20px 0 0;
                 justify-self: stretch;
             }
-            .qr svg { width: 180px; height: 180px; }
+            .qr svg, .qr img { width: 180px; height: 180px; }
             .stamp {
                 width: 180px;
                 height: 180px;
@@ -803,7 +807,7 @@
                             data-ticket-token="{{ $ticket['token'] }}"
                             role="img"
                             aria-label="QR e-tiket {{ $ticket['reference'] }}"
-                        >{!! $ticket['qr_svg'] !!}</div>
+                        >@if (! empty($ticket['qr_image']))<img src="{{ $ticket['qr_image'] }}" width="196" height="196" alt="QR e-tiket {{ $ticket['reference'] }}">@else{!! $ticket['qr_svg'] !!}@endif</div>
                         <span class="fallback-label">Kode cadangan</span>
                         <strong class="fallback-code">{{ $ticket['manual_code'] }}</strong>
                     </div>
